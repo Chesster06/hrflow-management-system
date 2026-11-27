@@ -1,6 +1,6 @@
 import { BriefcaseBusiness, Building2, CircleHelp, IdCard, KeyRound, LockKeyhole, Mail, UserRound, type LucideIcon } from 'lucide-react'
 import { useState, type ComponentProps, type FormEvent } from 'react'
-import { api, type Session } from '../api/Api'
+import { api, errorMessage, type Session } from '../api/Api'
 import { BrandLogo } from '../components/layout/BrandLogo'
 import './LoginPage.css'
 
@@ -65,8 +65,8 @@ export function LoginPage({ setupRequired, onLogin }: LoginPageProps) {
 
       if (!session.employee) throw new Error('Unable to start a session. Reload the page and try again.')
       onLogin(session)
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Unable to sign in. Please try again.')
+    } catch (reason) {
+      setError(errorMessage(reason, 'Unable to sign in. Please try again.'))
     } finally {
       setSubmitting(false)
     }
