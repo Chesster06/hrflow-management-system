@@ -8,6 +8,13 @@ overtime, reimbursements, payroll, reports, and role-based access.
 - React, TypeScript, and Vite
 - Express, TypeScript, and SQLite
 
+## Included workflows
+
+- employee profiles, departments, permissions, and audit history
+- clock in/out, attendance corrections, remote attendance, and reports
+- leave, overtime, reimbursement, payslips, and payroll reporting
+- secure sessions, administrator setup, backups, and request tracing
+
 ## Run locally
 
 Install dependencies and start both applications:

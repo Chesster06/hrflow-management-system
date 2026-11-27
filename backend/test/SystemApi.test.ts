@@ -12,6 +12,7 @@ test('GET /api/health reports the System API as healthy', async () => {
   assert.equal(response.body.service, 'hrflow-management-system-api')
   assert.equal(response.body.environment, 'test')
   assert.equal(response.body.database, 'ready')
+  assert.deepEqual(response.body.checks, { database: true })
   assert.equal(typeof response.body.uptimeSeconds, 'number')
   assert.match(response.body.nodeVersion, /^v\d+/)
   assert.equal(typeof response.body.timestamp, 'string')

@@ -9,6 +9,7 @@ export const getHealthStatus: RequestHandler = (_request, response) => {
     environment: environment.nodeEnv,
     uptimeSeconds: Math.floor(process.uptime()),
     database: database.open ? 'ready' : 'closed',
+    checks: { database: database.open },
     nodeVersion: process.version,
     timestamp: new Date().toISOString(),
   })
