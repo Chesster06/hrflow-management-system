@@ -6,6 +6,7 @@ import { pageDefinitions, pageFromPath, pagePath } from './config/PageDefinition
 import { NotFoundPage } from './pages/NotFoundPage'
 import { LoginPage } from './pages/LoginPage'
 import { PageRouter } from './pages/PageRouter'
+import { LoadingState } from './components/pages/LoadingState'
 import type { PageKey } from './types/PageTypes'
 import { api, setActiveEmployee, type Session } from './api/Api'
 import type { Employee } from './types/EmployeeTypes'
@@ -156,7 +157,7 @@ function App() {
   if (!page || missing) return <NotFoundPage />
   if (!session) return <main className="page-content">
     {error ? <div className="app-toast app-toast-error" role="alert"><span>{error}</span><button className="app-toast-action" onClick={() => window.location.reload()}>Retry</button></div>
-      : <p role="status">Opening HRFlow…</p>}
+      : <LoadingState label="Opening HRFlow…" />}
   </main>
   if (!session.employee) return <LoginPage setupRequired={session.setupRequired} onLogin={value => { setError(''); setSession(value) }} />
   return <>
