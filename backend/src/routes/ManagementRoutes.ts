@@ -33,8 +33,29 @@ router.use(['/employees', '/departments', '/permissions', '/audit-log'], (reques
   next()
 })
 
-router.get('/employees', (_request, response) => {
-  const ids = database.prepare('SELECT id FROM employees ORDER BY name COLLATE NOCASE, id').pluck().all() as string[]
+const employeeDirectoryQuery = z.strictObject({
+  search: z.string().trim().max(160).default(''),
+  departmentId: z.string().trim().max(32).default(''),
+  status: z.enum(['all', 'active', 'pending', 'revoked']).default('all'),
+})
+
+router.get('/employees', (request, response) => {
+  const query = employeeDirectoryQuery.parse(request.query)
+  const filters = ['1=1']
+  const params: Record<string, string> = {}
+  if (query.search) {
+    filters.push("lower(name || ' ' || id || ' ' || email || ' ' || position) LIKE lower(@search)")
+    params.search = `%${query.search}%`
+  }
+  if (query.departmentId) {
+    filters.push('department_id=@departmentId')
+    params.departmentId = query.departmentId
+  }
+  if (query.status === 'active') filters.push("disabled=0 AND (start_date='' OR start_date<=date('now')) AND (end_date='' OR end_date>=date('now'))")
+  if (query.status === 'pending') filters.push("start_date>date('now')")
+  if (query.status === 'revoked') filters.push("disabled=1 OR (end_date<>'' AND end_date<date('now'))")
+  const ids = database.prepare(`SELECT id FROM employees WHERE ${filters.join(' AND ')} ORDER BY name COLLATE NOCASE, id`)
+    .pluck().all(params) as string[]
   response.json(ids.map(readEmployee))
 })
 
