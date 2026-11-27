@@ -4,8 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx src/Server.ts",
-    "build": "tsc -p tsconfig.json"
+    "dev": "tsx watch src/Server.ts",
+    "build": "tsc -p tsconfig.json",
+    "migrate": "tsx src/database/Migrate.ts"
   },
   "dependencies": {
     "better-sqlite3": "latest",
