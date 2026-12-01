@@ -199,3 +199,19 @@ test('audit history records the actor and target without passwords and supports 
   const log = await admin.get(path).expect(200)
   assert.doesNotMatch(log.text, /test employee password|new test password|password_hash|sessionId/i)
 })
+
+test('employee directory filters by text, department and access status', async () => {
+  const account = { ...newEmployee, id: 'FILTER-ME', email: 'filter-me@example.com' }
+  await admin.post(api + '/employees').send(account).expect(201)
+  await admin.patch(api + '/employees/FILTER-ME').send({ disabled: true }).expect(200)
+
+  const searched = (await admin.get(api + '/employees').query({ search: 'filter-me' }).expect(200)).body
+  assert.deepEqual(searched.map((item: { id: string }) => item.id), ['FILTER-ME'])
+  const department = (await admin.get(api + '/employees').query({ departmentId: 'D1' }).expect(200)).body
+  assert.ok(department.some((item: { id: string }) => item.id === 'FILTER-ME'))
+  const revoked = (await admin.get(api + '/employees').query({ status: 'revoked' }).expect(200)).body
+  assert.ok(revoked.some((item: { id: string }) => item.id === 'FILTER-ME'))
+  await admin.get(api + '/employees').query({ status: 'unknown' }).expect(400)
+
+  await admin.delete(api + '/employees/FILTER-ME').expect(204)
+})
