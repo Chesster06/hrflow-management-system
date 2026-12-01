@@ -1,0 +1,131 @@
+import { randomUUID } from 'node:crypto'
+import { Router } from 'express'
+import { z } from 'zod'
+import { database } from '../database/Database.js'
+import { accessAllowed, hashPassword, passwordMatches, passwordSchema, readEmployee, setupRequired } from '../services/Accounts.js'
+import { actorOf, ApiError, audit } from '../services/Access.js'
+import { endSession, limitAttempts, requireSession, startSession } from '../services/Sessions.js'
+
+const router = Router()
+const textField = z.string().trim().min(1).max(120)
+const workEmail = z.string().trim().max(254).toLowerCase().pipe(z.email())
+const employeeIdField = z.string().trim().regex(/^[a-zA-Z0-9_-]{1,32}$/, 'Enter a valid employee ID.')
+const setupFields = z.strictObject({
+  setupCode: z.string().trim().max(128),
+  id: z.string().trim().regex(/^[a-zA-Z0-9_-]{1,32}$/),
+  name: textField, department: textField, position: textField, email: workEmail, password: passwordSchema,
+})
+
+router.get('/session', (request, response) => {
+  const employee = response.locals.actor ? readEmployee(actorOf(request).id) : null
+  response.json({ employee, setupRequired: !employee && setupRequired() })
+})
+
+router.post('/setup', async (request, response) => {
+  if (!setupRequired()) throw new ApiError(409, 'Setup has already been completed.')
+  const clearAttempts = limitAttempts(request, 'setup')
+  const fields = setupFields.parse(request.body)
+  if (!request.app.locals.setupCode || fields.setupCode !== request.app.locals.setupCode) {
+    throw new ApiError(403, 'Check the setup code in the backend terminal.')
+  }
+  const passwordHash = await hashPassword(fields.password)
+  const result = database.transaction(() => {
+    if (!setupRequired()) throw new ApiError(409, 'Setup has already been completed.')
+    const departmentId = randomUUID()
+    database.prepare("INSERT INTO departments(id,code,name) VALUES (?,'HQ',?)").run(departmentId, fields.department)
+    database.prepare(`INSERT INTO employees (id,name,email,password_hash,role,department_id,position)
+      VALUES (?,?,?,?,'admin',?,?)`).run(fields.id, fields.name, fields.email, passwordHash, departmentId, fields.position)
+    const session = startSession(request, response, fields.id, false)
+    audit(request, 'Created first administrator', 'Account', fields.id)
+    clearAttempts()
+    return session
+  }).immediate()
+  delete request.app.locals.setupCode
+  response.status(201).json(result)
+})
+
+router.post('/login', async (request, response) => {
+  const { employeeId, password, remember } = z.strictObject({
+    employeeId: employeeIdField, password: z.string().min(1).max(128), remember: z.boolean().default(false),
+  }).parse(request.body)
+  const clearAttempts = limitAttempts(request, employeeId)
+  const credentials = database.prepare('SELECT id,password_hash FROM employees WHERE id=? COLLATE NOCASE')
+    .get(employeeId) as { id: string; password_hash: string } | undefined
+  const valid = await passwordMatches(password, credentials?.password_hash)
+  const denied = new ApiError(401, 'Incorrect employee ID or password, or this account is inactive.')
+  if (!valid || !credentials) throw denied
+  const session = database.transaction(() => {
+    const account = database.prepare(`SELECT disabled,start_date,end_date FROM employees WHERE id=? AND password_hash=?`)
+      .get(credentials.id, credentials.password_hash) as Parameters<typeof accessAllowed>[0] | undefined
+    if (!account || !accessAllowed(account)) throw denied
+    clearAttempts()
+    const session = startSession(request, response, credentials.id, remember)
+    audit(request, 'Signed in', 'Account', credentials.id)
+    return session
+  }).immediate()
+  response.json(session)
+})
+
+router.use(requireSession)
+
+router.post('/logout', (request, response) => {
+  const actor = actorOf(request)
+  database.transaction(() => {
+    audit(request, 'Signed out', 'Account', actor.id)
+    endSession(response, actor.sessionId)
+  })()
+  response.sendStatus(204)
+})
+
+router.get('/sessions', (request, response) => {
+  const actor = actorOf(request)
+  const sessions = database.prepare(`
+    SELECT id, user_agent AS userAgent, ip, last_seen, expires_at FROM sessions
+    WHERE employee_id=? AND expires_at>? ORDER BY id=? DESC, last_seen DESC
+  `).all(actor.id, Date.now(), actor.sessionId) as Array<{
+    id: string; userAgent: string; ip: string; last_seen: number; expires_at: number
+  }>
+  response.json(sessions.map(session => ({
+    id: session.id, current: session.id === actor.sessionId, userAgent: session.userAgent, ip: session.ip,
+    lastSeen: new Date(session.last_seen).toISOString(), expiresAt: new Date(session.expires_at).toISOString(),
+  })))
+})
+
+router.delete('/sessions/:id', (request, response) => {
+  const actor = actorOf(request)
+  const id = request.params.id
+  database.transaction(() => {
+    if (id === actor.sessionId) endSession(response, id)
+    else if (!database.prepare('DELETE FROM sessions WHERE id=? AND employee_id=?').run(id, actor.id).changes) {
+      throw new ApiError(404, 'Session not found.')
+    }
+    audit(request, 'Ended session', 'Account', actor.id)
+  })()
+  response.sendStatus(204)
+})
+
+router.post('/password', async (request, response) => {
+  const actor = actorOf(request)
+  const clearAttempts = limitAttempts(request, actor.id)
+  const { currentPassword, newPassword } = z.strictObject({
+    currentPassword: z.string().min(1).max(128), newPassword: passwordSchema,
+  }).parse(request.body)
+  const stored = database.prepare('SELECT password_hash FROM employees WHERE id=?').pluck().get(actor.id) as string
+  if (!await passwordMatches(currentPassword, stored)) throw new ApiError(400, 'Current password is incorrect.')
+  if (currentPassword === newPassword) throw new ApiError(400, 'Choose a different password.')
+  const newHash = await hashPassword(newPassword)
+  database.transaction(() => {
+    const updated = database.prepare(`
+      UPDATE employees SET password_hash=?, updated_at=CURRENT_TIMESTAMP
+      WHERE id=? AND password_hash=? AND EXISTS (SELECT 1 FROM sessions WHERE id=? AND expires_at>?)
+    `).run(newHash, actor.id, stored, actor.sessionId, Date.now())
+    if (!updated.changes) throw new ApiError(401, 'Please sign in again.')
+    database.prepare('DELETE FROM sessions WHERE employee_id=?').run(actor.id)
+    startSession(request, response, actor.id, false)
+    audit(request, 'Changed password', 'Account', actor.id)
+    clearAttempts()
+  })()
+  response.sendStatus(204)
+})
+
+export default router
