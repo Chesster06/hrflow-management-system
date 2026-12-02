@@ -9,6 +9,7 @@ import { getHealthStatus } from './controllers/HealthController.js'
 import { runMigrations } from './database/RunMigrations.js'
 import { errorHandler } from './middleware/ErrorHandler.js'
 import { notFound } from './middleware/NotFound.js'
+import { requestId } from './middleware/RequestId.js'
 import { setupRequired } from './services/Accounts.js'
 import { ApiError } from './services/Access.js'
 import apiRoutes from './routes/ApiRoutes.js'
@@ -19,6 +20,7 @@ export function createApp(webRoot?: string): Express {
   if (setupRequired()) app.locals.setupCode = randomBytes(12).toString('hex')
 
   app.disable('x-powered-by')
+  app.use(requestId)
   if (environment.trustProxyHops > 0) {
     app.set('trust proxy', (address: string, hop: number) =>
       hop < environment.trustProxyHops && (hop > 0 || ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address)))

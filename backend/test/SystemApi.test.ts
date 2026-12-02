@@ -15,6 +15,13 @@ test('GET /api/health reports the System API as healthy', async () => {
   assert.equal(typeof response.body.uptimeSeconds, 'number')
   assert.match(response.body.nodeVersion, /^v\d+/)
   assert.equal(typeof response.body.timestamp, 'string')
+  assert.match(response.headers['x-request-id'], /^[0-9a-f-]{36}$/)
+})
+
+test('the API keeps a safe caller-supplied request ID for tracing', async () => {
+  const { app } = await isolatedApp()
+  const response = await request(app).get('/api/health').set('X-Request-Id', 'support-ticket-42')
+  assert.equal(response.headers['x-request-id'], 'support-ticket-42')
 })
 
 test('the system index points to real module URLs and protects HR records', async () => {
