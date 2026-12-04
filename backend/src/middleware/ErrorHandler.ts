@@ -28,5 +28,12 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, nex
   } else {
     console.error('Request failed', error.name, error.code ?? '', error.stack?.split('\n').slice(1, 4).join('\n'))
   }
-  response.status(status).json({ error: { code: status === 500 ? 'INTERNAL_SERVER_ERROR' : 'REQUEST_FAILED', message } })
+  const requestId = typeof response.locals.requestId === 'string' ? response.locals.requestId : undefined
+  response.status(status).json({
+    error: {
+      code: status === 500 ? 'INTERNAL_SERVER_ERROR' : 'REQUEST_FAILED',
+      message,
+      ...(requestId ? { requestId } : {}),
+    },
+  })
 }
