@@ -24,6 +24,14 @@ test('the API keeps a safe caller-supplied request ID for tracing', async () => 
   assert.equal(response.headers['x-request-id'], 'support-ticket-42')
 })
 
+test('unsafe request IDs are replaced before they reach response metadata', async () => {
+  const { app } = await isolatedApp()
+  const response = await request(app).get('/api/health').set('X-Request-Id', 'bad value with spaces')
+
+  assert.match(response.headers['x-request-id'], /^[0-9a-f-]{36}$/)
+  assert.equal(response.body.requestId, undefined)
+})
+
 test('the system index points to real module URLs and protects HR records', async () => {
   const { app } = await isolatedApp()
   const { body } = await request(app).get('/api/v1/system').expect(200)
