@@ -33,3 +33,22 @@ test('the system index points to real module URLs and protects HR records', asyn
   assert.equal(body.modules.overtime, '/api/v1/requests/overtime')
   await request(app).get(body.modules.employees).expect(401)
 })
+
+test('failed requests carry a traceable error without leaking implementation details', async () => {
+  const { app } = await isolatedApp()
+  const response = await request(app).get('/api/v1/does-not-exist').set('X-Request-Id', 'missing-route-7')
+
+  assert.equal(response.status, 404)
+  assert.equal(response.body.error.requestId, 'missing-route-7')
+  assert.equal(response.body.error.code, 'REQUEST_FAILED')
+  assert.doesNotMatch(response.text, /stack|node_modules|SQLITE/i)
+})
+
+test('mutating requests require the HRFlow header before reaching route handlers', async () => {
+  const { app } = await isolatedApp()
+  const response = await request(app).post('/api/v1/auth/logout')
+
+  assert.equal(response.status, 403)
+  assert.equal(response.body.error.message, 'Missing request header.')
+  assert.match(response.body.error.requestId, /^[0-9a-f-]{36}$/)
+})
