@@ -203,6 +203,15 @@ const migrations = [
       CREATE INDEX overtime_by_employee ON overtime_requests(employee_id, work_date, status);
     `,
   },
+  {
+    version: '015_directory_and_audit_indexes',
+    sql: `
+      CREATE INDEX employees_by_name ON employees(name COLLATE NOCASE, id);
+      CREATE INDEX audit_by_module_id ON audit_log(module, id);
+      CREATE INDEX audit_by_created_at ON audit_log(created_at, id);
+      CREATE INDEX announcements_by_author ON announcements(author_id, created_at);
+    `,
+  },
 ]
 
 export function runMigrations() {
