@@ -5,6 +5,20 @@ export type Session = {
   setupRequired: boolean
 }
 
+export class ApiError extends Error {
+  readonly status: number
+  readonly code?: string
+  readonly requestId?: string
+
+  constructor(message: string, status: number, code?: string, requestId?: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.requestId = requestId
+  }
+}
+
 let activeEmployeeId: string | undefined
 
 export function setActiveEmployee(id?: string) {
@@ -27,7 +41,12 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   const result = await response.json().catch(() => null)
   if (!response.ok) {
     if (response.status === 401 && path !== '/auth/login') window.dispatchEvent(new Event('session-expired'))
-    throw new Error(result?.error?.message || 'Could not reach HRFlow. Check that the API is running.')
+    throw new ApiError(
+      result?.error?.message || 'Could not reach HRFlow. Check that the API is running.',
+      response.status,
+      result?.error?.code,
+      result?.error?.requestId,
+    )
   }
   if (result === null) throw new Error('Invalid response from HRFlow.')
   return result as T
