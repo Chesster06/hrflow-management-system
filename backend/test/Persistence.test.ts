@@ -30,6 +30,13 @@ test('existing settings, accounts, sessions and clock events survive migration, 
 
   const { createApp } = await import('../src/CreateApp.js')
   const app = createApp()
+  const indexes = database.prepare(`
+    SELECT name FROM sqlite_master
+    WHERE type='index' AND name IN ('employees_by_name', 'audit_by_module_id', 'audit_by_created_at', 'announcements_by_author')
+  `).pluck().all() as string[]
+  assert.deepEqual(indexes.sort(), [
+    'announcements_by_author', 'audit_by_created_at', 'audit_by_module_id', 'employees_by_name',
+  ])
   const owner = request.agent(app).set('X-HRFlow', '1')
   const account = { id: 'OWNER', name: 'Test', email: 'test@example.com', department: 'Administration',
     position: 'Director', password: randomUUID(), setupCode: app.locals.setupCode }
