@@ -19,6 +19,12 @@ export class ApiError extends Error {
   }
 }
 
+export function errorMessage(reason: unknown, fallback = 'Something went wrong. Please try again.') {
+  if (!(reason instanceof Error)) return fallback
+  if (reason instanceof ApiError && reason.requestId) return `${reason.message} (Reference: ${reason.requestId})`
+  return reason.message || fallback
+}
+
 let activeEmployeeId: string | undefined
 
 export function setActiveEmployee(id?: string) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from './Api'
+import { api, errorMessage } from './Api'
 
 export function useResource<T>(path: string) {
   const [data, setData] = useState<T>()
@@ -15,8 +15,8 @@ export function useResource<T>(path: string) {
     setError('')
     api<T>(path).then(value => {
       if (active) setData(value)
-    }).catch(error => {
-      if (active) setError(error.message)
+    }).catch(reason => {
+      if (active) setError(errorMessage(reason, 'Unable to load this resource.'))
     })
     return () => { active = false }
   }, [path, revision])

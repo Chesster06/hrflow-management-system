@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { errorMessage } from '../../api/Api'
 
 export function useManagementAction() {
   const [busy, setBusy] = useState(false)
@@ -12,7 +13,7 @@ export function useManagementAction() {
     try {
       await action()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The action failed. Try again.')
+      setError(errorMessage(reason, 'The action failed. Try again.'))
     } finally {
       setBusy(false)
     }
