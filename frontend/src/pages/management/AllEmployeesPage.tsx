@@ -3,6 +3,7 @@ import { KeyRound, Pencil, Search, Trash2, UserPlus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { api } from '../../api/Api'
 import { PageHeader, PagePanel, SummaryCard } from '../../components/pages/PageLayout'
+import { EmptyState } from '../../components/pages/EmptyState'
 import { StatusIndicator } from '../../components/pages/StatusIndicator'
 import { pageDefinitions } from '../../config/PageDefinitions'
 import { accessStatus, type Department } from '../../data/Employees'
@@ -107,7 +108,9 @@ export function AllEmployeesPage({ employees, departments, onAddEmployee, onSave
                   </td>
                 </tr>
               ))}
-              {!visibleEmployees.length && <tr><td className="table-empty-cell" colSpan={7}>No employees found.</td></tr>}
+              {!visibleEmployees.length && <tr><td className="table-empty-cell" colSpan={7}>
+                <EmptyState title="No employees found" description="Try a different search term or clear the filter." />
+              </td></tr>}
             </tbody>
           </DataTable>
         </div>

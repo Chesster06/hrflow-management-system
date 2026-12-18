@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api/Api'
 import { PageHeader } from '../../components/pages/PageLayout'
+import { LoadingState } from '../../components/pages/LoadingState'
 import { pageDefinitions } from '../../config/PageDefinitions'
 import type { Department } from '../../data/Employees'
 import type { Employee } from '../../types/EmployeeTypes'
@@ -57,7 +58,7 @@ function Directory({ page, employee, onNavigate, onEmployeeUpdated }: Management
             <ManagementError error={error} />
             <button type="button" className="outline-button" onClick={() => setReload(reload + 1)}>Retry</button>
           </div>
-        ) : <p role="status">Loading directory…</p>}
+        ) : <LoadingState label="Loading directory…" />}
       </main>
     )
   }
