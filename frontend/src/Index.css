@@ -4636,3 +4636,48 @@ button {
   .remote-attendance-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .modal-card .approval-button { min-height: 44px; }
 }
+
+.loading-state,
+.empty-state {
+  display: flex;
+  min-height: 116px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  color: #7c8da0;
+  text-align: center;
+}
+
+.loading-state {
+  flex-direction: row;
+}
+
+.loading-state svg {
+  color: #1b75d0;
+  animation: hrflow-spin 900ms linear infinite;
+}
+
+.empty-state {
+  flex-direction: column;
+  min-height: 128px;
+}
+
+.empty-state svg {
+  color: #9aaabc;
+}
+
+.empty-state strong {
+  color: #50657a;
+  font-size: 12px;
+}
+
+.empty-state span {
+  max-width: 360px;
+  color: #8a9aaa;
+  font-size: 11px;
+}
+
+@keyframes hrflow-spin {
+  to { transform: rotate(360deg); }
+}
