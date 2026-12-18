@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DashboardCanvas } from './components/dashboard/DashboardCanvas'
 import { BrandLogo } from './components/layout/BrandLogo'
 
 function App() {
@@ -14,7 +15,10 @@ function App() {
       <button type="button" onClick={() => setOpen(current => !current)}>
         {open ? 'Close workspace' : 'Open workspace'}
       </button>
-      {open && <p role="status">Workspace ready.</p>}
+      {open && <>
+        <DashboardCanvas />
+        <p role="status">Workspace ready.</p>
+      </>}
     </main>
   )
 }
