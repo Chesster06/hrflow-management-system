@@ -212,6 +212,7 @@ function Workspace({ employee, signOut, onEmployeeUpdated, activePage, allowedPa
 
   return (
     <div className={`app-shell min-h-screen ${collapsed ? 'sidebar-is-collapsed' : ''}`}>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <Sidebar
         allowedPages={allowedPages}
         collapsed={collapsed}
@@ -220,7 +221,7 @@ function Workspace({ employee, signOut, onEmployeeUpdated, activePage, allowedPa
         activePage={activePage}
         onNavigate={navigateToPage}
       />
-      <div className="app-main">
+      <div className="app-main" id="main-content" tabIndex={-1}>
         <DashboardHeader
           employee={employee}
           allowedPages={allowedPages}
