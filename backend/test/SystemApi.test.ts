@@ -36,7 +36,7 @@ test('the system index points to real module URLs and protects HR records', asyn
 
 test('failed requests carry a traceable error without leaking implementation details', async () => {
   const { app } = await isolatedApp()
-  const response = await request(app).get('/api/v1/does-not-exist').set('X-Request-Id', 'missing-route-7')
+  const response = await request(app).get('/api/does-not-exist').set('X-Request-Id', 'missing-route-7')
 
   assert.equal(response.status, 404)
   assert.equal(response.body.error.requestId, 'missing-route-7')
