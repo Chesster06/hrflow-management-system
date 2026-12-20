@@ -40,7 +40,7 @@ test('failed requests carry a traceable error without leaking implementation det
 
   assert.equal(response.status, 404)
   assert.equal(response.body.error.requestId, 'missing-route-7')
-  assert.equal(response.body.error.code, 'REQUEST_FAILED')
+  assert.equal(response.body.error.code, 'NOT_FOUND')
   assert.doesNotMatch(response.text, /stack|node_modules|SQLITE/i)
 })
 
