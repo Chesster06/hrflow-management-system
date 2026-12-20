@@ -26,23 +26,37 @@ export function errorMessage(reason: unknown, fallback = 'Something went wrong. 
 }
 
 let activeEmployeeId: string | undefined
+const REQUEST_TIMEOUT_MS = 20_000
 
 export function setActiveEmployee(id?: string) {
   activeEmployeeId = id
 }
 
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const response = await fetch('/api/v1' + path, {
-    method,
-    headers: {
-      'X-HRFlow': '1',
-      ...(activeEmployeeId ? { 'X-HRFlow-Employee': activeEmployeeId } : {}),
-      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    credentials: 'same-origin',
-    cache: 'no-store',
-  })
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  let response: Response
+  try {
+    response = await fetch('/api/v1' + path, {
+      method,
+      headers: {
+        'X-HRFlow': '1',
+        ...(activeEmployeeId ? { 'X-HRFlow-Employee': activeEmployeeId } : {}),
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+  } catch (reason) {
+    if (reason instanceof DOMException && reason.name === 'AbortError') {
+      throw new ApiError('HRFlow took too long to respond. Please try again.', 408, 'REQUEST_TIMEOUT')
+    }
+    throw reason
+  } finally {
+    window.clearTimeout(timeout)
+  }
   if (response.status === 204) return undefined as T
   const result = await response.json().catch(() => null)
   if (!response.ok) {
