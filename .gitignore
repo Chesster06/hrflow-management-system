@@ -18,8 +18,18 @@ backend/data/
 .env.*
 !.env.example
 
-# Local administrator credential file
+# Local administrator credential and secret files
 credential.txt
+
+# Private keys, certificates, logs, and package credentials
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.log
+.npmrc
 
 # Temporary workspace files
 tmp/

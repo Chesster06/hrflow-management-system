@@ -10,12 +10,13 @@ import systemRoutes from './SystemRoutes.js'
 import workspaceRoutes from './WorkspaceRoutes.js'
 
 const apiRoutes = Router()
+const maxJsonBody = '16mb'
 
 apiRoutes.use('/system', systemRoutes)
 apiRoutes.use(identifySession)
 apiRoutes.use('/auth', json({ limit: '16kb' }), authRoutes)
 
-apiRoutes.use(requireSession, json({ limit: '32mb' }))
+apiRoutes.use(requireSession, json({ limit: maxJsonBody }))
 apiRoutes.use(workspaceRoutes)
 apiRoutes.use(managementRoutes)
 apiRoutes.use(attendanceRoutes)
