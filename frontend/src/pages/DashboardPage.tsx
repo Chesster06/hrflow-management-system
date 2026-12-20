@@ -5,6 +5,7 @@ import type { Employee } from '../types/EmployeeTypes'
 import { ArrowRight, Bell, CalendarDays, Clock3, Megaphone, MapPin, Send, UserRound } from 'lucide-react'
 import { PageHeader } from '../components/pages/PageLayout'
 import type { PageKey } from '../types/PageTypes'
+import { formatMalaysiaTimestamp } from '../utils/DateFormat'
 
 type DashboardData = {
   attendance: { type: 'in' | 'out'; time: string }[]
@@ -32,12 +33,6 @@ const dashboardQuickActions: DashboardQuickAction[] = [
   { label: 'Remote attendance', description: 'Request outside office access', icon: MapPin, page: 'remote-attendance' },
   { label: 'Employee profile', description: 'View your employee details', icon: UserRound, page: 'employee-profile' },
 ]
-
-function formatTimestamp(value: string) {
-  return new Date(value.replace(' ', 'T') + 'Z').toLocaleString('en-GB', {
-    timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short',
-  })
-}
 
 export function DashboardPage({ onNavigate, employee, allowedPages }: DashboardPageProps) {
   const { data, error, reload } = useResource<DashboardData>('/dashboard')
@@ -115,7 +110,7 @@ export function DashboardPage({ onNavigate, employee, allowedPages }: DashboardP
             {data.announcements.length ? data.announcements.slice(0, 5).map(item => (
               <div key={item.id} className="break-words">
                 <strong>{item.message}</strong>
-                <div><small>{formatTimestamp(item.createdAt)}</small>
+                <div><small>{formatMalaysiaTimestamp(item.createdAt)}</small>
                   {employee.role === 'admin' && <button type="button" className="ml-3 text-red-700" onClick={() => removeAnnouncement(item.id)}>Remove</button>}
                 </div>
               </div>
@@ -132,7 +127,7 @@ export function DashboardPage({ onNavigate, employee, allowedPages }: DashboardP
           <div className="dashboard-panel-heading"><div><h2>Recent activity</h2><p>Your latest HR actions.</p></div><Clock3 size={18} /></div>
           <div className="dashboard-empty-state">
             {data.activity.length ? data.activity.slice(0, 5).map(item => (
-              <div key={item.id}><strong>{item.action} · {item.module}</strong> <small>{formatTimestamp(item.createdAt)}</small></div>
+              <div key={item.id}><strong>{item.action} · {item.module}</strong> <small>{formatMalaysiaTimestamp(item.createdAt)}</small></div>
             )) : <strong>No recent activity.</strong>}
           </div>
         </section>
