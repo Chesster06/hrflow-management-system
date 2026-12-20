@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>OT approval layout regression test</title>
+<pre id="result">RUNNING</pre>
+<script src="./demo-login.js"></script>
+<iframe src="/" width="1440" height="1100" title="HR Management System"></iframe>
+<script>
+  const frame = document.querySelector('iframe')
+  const result = document.querySelector('#result')
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  async function findInApp(selector) {
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const match = frame.contentDocument?.querySelector(selector)
+      if (match) return match
+      await wait(100)
+    }
+    return null
+  }
+
+  async function run() {
+    await loginToDemo(frame)
+    const app = frame.contentDocument
+    const payroll = await findInApp('[aria-label="Payroll"]')
+    if (!payroll) throw new Error('Payroll navigation missing')
+    payroll.click()
+    const approval = await findInApp('[aria-label="OT Approval"]')
+    if (!approval) throw new Error('OT Approval navigation missing')
+    approval.click()
+    await wait(150)
+
+    const statusCell = app.querySelector('main .approval-table tbody td:nth-child(5)')
+    const actionCell = app.querySelector('main .approval-table tbody td:last-child')
+    const statusIndicator = statusCell?.querySelector('.status-indicator')
+    const firstActionButton = actionCell?.querySelector('.approval-actions button')
+    const lastActionButton = actionCell?.querySelector('.approval-actions button:last-child')
+    const actionGroup = actionCell?.querySelector('.approval-actions')
+    const actionButtons = [...(actionCell?.querySelectorAll('.approval-actions button') ?? [])]
+    const statusBox = statusIndicator?.getBoundingClientRect()
+    const actionBox = firstActionButton?.getBoundingClientRect()
+    const lastActionBox = lastActionButton?.getBoundingClientRect()
+    const actionCellBox = actionCell?.getBoundingClientRect()
+    const statusActionGap = statusBox && actionBox ? actionBox.left - statusBox.right : Number.POSITIVE_INFINITY
+    const statusAndActionAreAdjacent = statusActionGap >= 64 && statusActionGap <= 80
+    const actionStyle = actionGroup ? getComputedStyle(actionGroup) : null
+    const buttonWidths = actionButtons.map((button) => button.getBoundingClientRect().width)
+    const buttonsHaveConsistentSize = buttonWidths.length === 2 && Math.abs(buttonWidths[0] - buttonWidths[1]) <= 1
+    const actionGroupCenter = actionBox && lastActionBox ? (actionBox.left + lastActionBox.right) / 2 : Number.POSITIVE_INFINITY
+    const actionCellCenter = actionCellBox ? (actionCellBox.left + actionCellBox.right) / 2 : Number.NEGATIVE_INFINITY
+    const actionIsCentered = Math.abs(actionGroupCenter - actionCellCenter) <= 1
+    const actionIsNeat = actionStyle?.flexWrap === 'nowrap' && actionStyle.gap === '8px' && buttonsHaveConsistentSize && actionIsCentered
+    result.textContent = statusAndActionAreAdjacent && actionIsNeat ? 'PASS' : 'FAIL: OT approval actions are not aligned consistently'
+  }
+
+  frame.addEventListener('load', () => run().catch((error) => { result.textContent = `FAIL: ${error.message}` }))
+</script>

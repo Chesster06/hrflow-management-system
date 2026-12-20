@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Reimbursement self-only regression test</title>
+<pre id="result">RUNNING</pre>
+<script src="./demo-login.js"></script>
+<iframe src="/" width="1440" height="1100" title="HR Management System"></iframe>
+<script>
+  const frame = document.querySelector('iframe')
+  const result = document.querySelector('#result')
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  async function findInApp(selector) {
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const match = frame.contentDocument?.querySelector(selector)
+      if (match) return match
+      await wait(100)
+    }
+    return null
+  }
+
+  async function run() {
+    await loginToDemo(frame)
+    const app = frame.contentDocument
+    const payroll = await findInApp('[aria-label="Payroll"]')
+    if (!payroll) throw new Error('Payroll navigation missing')
+    payroll.click()
+
+    const claim = await findInApp('[aria-label="Reimbursement Claim"]')
+    if (!claim) throw new Error('Reimbursement Claim navigation missing')
+    claim.click()
+    await wait(150)
+    const claimDescription = app.querySelector('main .page-heading p')?.textContent?.toLowerCase() ?? ''
+    const claimAllowsEmployeeSelection = [...app.querySelectorAll('main select')].some((select) => [...select.options].some((option) => option.textContent?.toLowerCase().includes('employee')))
+    const claimTypeSelect = app.querySelector('main select')
+    if (!claimTypeSelect) throw new Error('Claim type selector missing')
+    claimTypeSelect.value = 'Other'
+    claimTypeSelect.dispatchEvent(new Event('change', { bubbles: true }))
+    await wait(100)
+    const specifyInput = app.querySelector('main input[placeholder="Specify claim type"]')
+    const specifyAppearsAndIsRequired = Boolean(specifyInput && specifyInput.required)
+    claimTypeSelect.value = 'Travel'
+    claimTypeSelect.dispatchEvent(new Event('change', { bubbles: true }))
+    await wait(100)
+    const specifyIsRemoved = !app.querySelector('main input[placeholder="Specify claim type"]')
+
+    const list = await findInApp('[aria-label="Reimbursement List"]')
+    if (!list) throw new Error('Reimbursement List navigation missing')
+    list.click()
+    await wait(150)
+    const rows = [...app.querySelectorAll('main .reimbursement-table tbody tr')]
+    const employeeNames = rows.map((row) => row.querySelectorAll('td')[1]?.textContent?.trim())
+    const onlyOwnRecords = rows.length === 2 && employeeNames.every((name) => name === 'Aina Rahman')
+    const pass = claimDescription.includes('your own') && !claimAllowsEmployeeSelection && specifyAppearsAndIsRequired && specifyIsRemoved && onlyOwnRecords
+    result.textContent = pass ? 'PASS' : 'FAIL: reimbursement claim does not handle Other claim types correctly'
+  }
+
+  frame.addEventListener('load', () => run().catch((error) => { result.textContent = `FAIL: ${error.message}` }))
+</script>

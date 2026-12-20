@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Summary cards regression test</title>
+<pre id="result">RUNNING</pre>
+<script src="./demo-login.js"></script>
+<iframe src="/" width="1440" height="1000" title="HR Management System"></iframe>
+<script>
+  const frame = document.querySelector('iframe')
+  const result = document.querySelector('#result')
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  async function findInApp(selector) {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const match = frame.contentDocument?.querySelector(selector)
+      if (match) return match
+      await wait(100)
+    }
+    return null
+  }
+
+  async function navigate(label) {
+    const app = frame.contentDocument
+    let link = app.querySelector(`[aria-label="${label}"]`)
+    if (!link) {
+      const management = await findInApp('[aria-label="Management"]')
+      if (!management) throw new Error('Management navigation missing')
+      management.click()
+      await wait(100)
+      link = await findInApp(`[aria-label="${label}"]`)
+    }
+    if (!link) throw new Error(`${label} navigation missing`)
+    link.click()
+    await wait(150)
+    return app
+  }
+
+  async function run() {
+    await loginToDemo(frame)
+    const departments = await navigate('All Departments')
+    const departmentCards = departments.querySelectorAll('.summary-grid')
+    const permissions = await navigate('Manage Permission')
+    const permissionCards = permissions.querySelectorAll('.summary-grid')
+    const payroll = await findInApp('[aria-label="Payroll"]')
+    if (!payroll) throw new Error('Payroll navigation missing')
+    payroll.click()
+    await wait(100)
+    const payslip = await navigate('Payslip')
+    const payslipCards = payslip.querySelectorAll('.summary-grid')
+    const addEmployee = await navigate('Add Employee')
+    const profileChecklist = [...addEmployee.querySelectorAll('.content-panel-header h2')]
+      .some((heading) => heading.textContent === 'Profile checklist')
+    const pass = departmentCards.length === 0 && permissionCards.length === 0 && payslipCards.length === 0 && !profileChecklist
+    result.textContent = pass ? 'PASS' : `FAIL: found ${departmentCards.length + permissionCards.length + payslipCards.length} summary card groups or profile checklist ${profileChecklist}`
+  }
+
+  frame.addEventListener('load', () => run().catch((error) => { result.textContent = `FAIL: ${error.message}` }))
+</script>

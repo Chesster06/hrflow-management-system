@@ -1,0 +1,117 @@
+
+<!doctype html>
+<meta charset="utf-8">
+<title>Reimbursement approval regression test</title>
+<pre id="result">RUNNING</pre>
+<script src="./demo-login.js"></script>
+<iframe src="/" width="1440" height="1100" title="HR Management System"></iframe>
+<script>
+  const frame = document.querySelector('iframe')
+  const result = document.querySelector('#result')
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  async function findInApp(selector) {
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const match = frame.contentDocument?.querySelector(selector)
+      if (match) return match
+      await wait(100)
+    }
+    return null
+  }
+
+  async function run() {
+    await loginToDemo(frame)
+    const app = frame.contentDocument
+    const payroll = await findInApp('[aria-label="Payroll"]')
+    if (!payroll) throw new Error('Payroll navigation missing')
+    payroll.click()
+    await wait(80)
+    const approvalLink = await findInApp('[aria-label="Reimbursement Approval"]')
+    if (!approvalLink) throw new Error('Reimbursement Approval navigation missing')
+    approvalLink.click()
+    await wait(120)
+
+    const pendingTab = app.querySelector('button.payroll-approval-tab[aria-controls="pending-approval-panel"]')
+    const settledTab = app.querySelector('button.payroll-approval-tab[aria-controls="settled-approval-panel"]')
+    const pendingPanel = app.querySelector('#pending-approval-panel')
+    const tabsWork = Boolean(pendingTab && settledTab && pendingPanel && pendingTab.getAttribute('aria-selected') === 'true')
+    const pendingRows = [...app.querySelectorAll('#pending-approval-panel .payroll-pending-table tbody tr')]
+    const pendingActionsWork = pendingRows.length > 0 && pendingRows.every((row) => row.textContent?.includes('Pending') && row.querySelector('button[aria-label^="View claim"]') && row.querySelector('button[aria-label^="Approve"]') && row.querySelector('button[aria-label^="Reject"]'))
+    const onlyPendingTableInitially = !app.querySelector('#settled-approval-panel .payroll-settled-table')
+
+    settledTab.click()
+    await wait(80)
+    const settledRows = [...app.querySelectorAll('#settled-approval-panel .payroll-settled-table tbody tr')]
+    const settledActionsWork = settledRows.length > 0 && settledRows.every((row) => (row.textContent?.includes('Approved') || row.textContent?.includes('Rejected')) && row.querySelector('button[aria-label^="View claim"]') && !row.querySelector('button[aria-label^="Approve"]') && !row.querySelector('button[aria-label^="Reject"]'))
+    const hasAllClaimTypes = ['Travel', 'Meals', 'Office supplies'].every((claimType) => [...pendingRows, ...settledRows].some((row) => row.textContent?.includes(claimType)))
+
+    pendingTab.click()
+    await wait(80)
+    const viewButton = app.querySelector('#pending-approval-panel .payroll-pending-table tbody tr button[aria-label^="View claim"]')
+    if (!viewButton) throw new Error('Reimbursement view claim action missing')
+    viewButton.click()
+    await wait(80)
+    const detailDialog = app.querySelector('[role="dialog"][aria-labelledby="reimbursement-detail-title"]')
+    const detailWorks = Boolean(detailDialog?.textContent?.includes('Travel') && detailDialog.textContent.includes('RM 180.00') && detailDialog.textContent.includes('Aina Rahman'))
+    if (detailDialog.querySelector('input[type="file"], [aria-label^="Remove "]') || detailDialog.textContent.includes('Attach file')) {
+      throw new Error('Approvers must not edit employee attachments')
+    }
+    const receiptLink = detailDialog.querySelector('a[target="_blank"]')
+    if (!receiptLink || !receiptLink.textContent.includes('View file')) throw new Error('Missing employee receipt link')
+    const receiptText = await (await fetch(receiptLink.href)).text()
+    if (!receiptText.includes('RM 180.00')) throw new Error('Wrong receipt for Travel claim')
+    const dialogFocusWorks = detailDialog?.contains(app.activeElement) ?? false
+    const dialogFocusableElements = detailDialog ? [...detailDialog.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')] : []
+    const lastDialogFocusableElement = dialogFocusableElements.at(-1)
+    lastDialogFocusableElement?.focus()
+    lastDialogFocusableElement?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Tab' }))
+    await wait(20)
+    const dialogFocusTrapWorks = dialogFocusableElements.length > 0 && app.activeElement === dialogFocusableElements[0]
+    const closeDetails = detailDialog?.querySelector('button[aria-label="Close reimbursement details"]')
+    if (!closeDetails) throw new Error('Reimbursement detail close action missing')
+    closeDetails.click()
+    await wait(80)
+    const detailClosed = !app.querySelector('[role="dialog"][aria-labelledby="reimbursement-detail-title"]')
+    const dialogFocusRestoreWorks = app.activeElement === viewButton
+    const otherClaimButton = app.querySelectorAll('.payroll-pending-table .reimbursement-view-button')[1]
+    otherClaimButton.click()
+    await wait(80)
+    const otherClaimDialog = app.querySelector('[role="dialog"]')
+    if (!otherClaimDialog.textContent.includes('No supporting documents attached.') || otherClaimDialog.querySelector('a, input[type="file"]')) {
+      throw new Error('A claim without attachments must not show another employee’s files')
+    }
+    otherClaimDialog.querySelector('.modal-close').click()
+    await wait(80)
+
+    const pendingRow = app.querySelector('#pending-approval-panel .payroll-pending-table tbody tr')
+    const approveButton = pendingRow?.querySelector('button[aria-label^="Approve"]')
+    const approvedRequestId = pendingRow?.getAttribute('data-request-id')
+    if (!approveButton || !approvedRequestId) throw new Error('Reimbursement approve action missing')
+    approveButton.click()
+    await wait(80)
+    settledTab.click()
+    await wait(80)
+    const approvedSettledRow = app.querySelector('#settled-approval-panel .payroll-settled-table tr[data-request-id="' + approvedRequestId + '"]')
+    const approveWorks = Boolean(approvedSettledRow?.textContent?.includes('Approved') && !app.querySelector('#pending-approval-panel tr[data-request-id="' + approvedRequestId + '"]'))
+
+    pendingTab.click()
+    await wait(80)
+    const remainingPendingRow = app.querySelector('#pending-approval-panel .payroll-pending-table tbody tr')
+    const rejectButton = remainingPendingRow?.querySelector('button[aria-label^="Reject"]')
+    const rejectedRequestId = remainingPendingRow?.getAttribute('data-request-id')
+    if (!rejectButton || !rejectedRequestId) throw new Error('Reimbursement reject action missing')
+    rejectButton.click()
+    await wait(80)
+    settledTab.click()
+    await wait(80)
+    const rejectedSettledRow = app.querySelector('#settled-approval-panel .payroll-settled-table tr[data-request-id="' + rejectedRequestId + '"]')
+    const rejectWorks = Boolean(rejectedSettledRow?.textContent?.includes('Rejected') && !app.querySelector('#pending-approval-panel tr[data-request-id="' + rejectedRequestId + '"]'))
+
+    const checks = { tabsWork, pendingActionsWork, settledActionsWork, onlyPendingTableInitially, hasAllClaimTypes,
+      detailWorks, dialogFocusWorks, dialogFocusTrapWorks, detailClosed, dialogFocusRestoreWorks, approveWorks, rejectWorks }
+    const failedChecks = Object.keys(checks).filter((check) => !checks[check])
+    result.textContent = failedChecks.length ? 'FAIL: ' + failedChecks.join(', ') : 'PASS'
+  }
+
+  frame.addEventListener('load', () => run().catch((error) => { result.textContent = `FAIL: ${error.message}` }))
+</script>

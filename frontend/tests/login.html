@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>HRFlow demo login test</title>
+<pre id="result">RUNNING</pre>
+<iframe src="/" width="1440" height="900" title="HRFlow"></iframe>
+<script>
+  const frame = document.querySelector('iframe')
+  const result = document.querySelector('#result')
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 60))
+
+  function check(value, message) {
+    if (!value) throw new Error(message)
+  }
+
+  function checkLoginScreen(app) {
+    check(!app.querySelector('.sidebar, .app-header, .app-shell'), 'Workspace visible before login')
+    check(app.querySelector('input[name="username"]'), 'Username missing')
+    check(app.querySelector('input[name="password"][type="password"]'), 'Masked password missing')
+    check(app.documentElement.scrollWidth <= app.documentElement.clientWidth, 'Login page overflows horizontally')
+    const loginFields = [...app.querySelectorAll('.login-field')]
+    check(loginFields.length === 2 && loginFields.every((field) => field.querySelector('.login-addon') && field.querySelector('.login-help-icon')), 'Old-style input addons missing')
+    const tooltips = [...app.querySelectorAll('[role="tooltip"]')].map((tooltip) => tooltip.textContent || '')
+    check(tooltips.some((tooltip) => tooltip.includes('registered work email')) && tooltips.some((tooltip) => tooltip.includes('at least 8 characters')), 'Login help tooltips missing')
+    const loginButton = app.querySelector('.login-submit')
+    check(loginButton?.textContent.includes('Log in'), 'Old-style login label missing')
+    check(getComputedStyle(loginButton).borderRadius === '2px', 'Login button is too rounded')
+  }
+
+  async function run() {
+    await settle()
+    const app = frame.contentDocument
+    checkLoginScreen(app)
+    const form = app.querySelector('form')
+    form.requestSubmit()
+    await settle()
+    check(app.querySelector('[role="status"]')?.textContent.includes('Login successful'), 'Login success feedback missing')
+    await new Promise((resolve) => setTimeout(resolve, 700))
+    check(app.querySelector('main h1')?.textContent === 'Dashboard', 'Valid login failed')
+    app.querySelector('[aria-label="Payroll"]').click()
+    await settle()
+    app.querySelector('[aria-label="Payslip"]').click()
+    await settle()
+    check(!app.querySelector('.sidebar [aria-label="Sign out"]'), 'Sign out should not be in the sidebar')
+    check(app.querySelector('.sidebar [aria-label="Help and Support"]'), 'Help and Support missing from the sidebar')
+    app.querySelector('button.header-user').click()
+    await settle()
+    check(app.querySelector('[role="menuitem"][aria-label="Sign out"]'), 'Sign out missing from the profile menu')
+    app.querySelector('[role="menuitem"][aria-label="Sign out"]').click()
+    await settle()
+    checkLoginScreen(app)
+    check(!app.querySelector('input[name="password"]').value, 'Password still filled after sign out')
+    const forgotButton = [...app.querySelectorAll('main button')].find((button) => button.textContent.includes('Forgot'))
+    forgotButton.click()
+    await settle()
+    check(app.querySelector('input[name="reset-email"][type="email"]'), 'Reset email field missing')
+    const resetForm = app.querySelector('form[name="password-reset"]')
+    check(resetForm.querySelector('button[type="submit"]')?.textContent.includes('Request reset password'), 'Reset submit button missing')
+    check(!resetForm.checkValidity(), 'Empty reset email accepted')
+    const email = resetForm.elements.namedItem('reset-email')
+    const setValue = Object.getOwnPropertyDescriptor(frame.contentWindow.HTMLInputElement.prototype, 'value').set
+    setValue.call(email, 'admin@hrflow.test')
+    email.dispatchEvent(new Event('input', { bubbles: true }))
+    resetForm.requestSubmit()
+    await settle()
+    check(app.querySelector('[role="status"]')?.textContent.includes('reset link'), 'Reset request feedback missing')
+    app.querySelector('button[aria-label="Back to login"]').click()
+    await settle()
+    app.querySelector('button[type="submit"]').click()
+    await new Promise((resolve) => setTimeout(resolve, 700))
+    check(app.querySelector('main h1')?.textContent === 'Dashboard', 'Demo login did not start on Dashboard')
+    frame.width = '320'
+    frame.height = '568'
+    const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }))
+    frame.contentWindow.location.reload()
+    await loaded
+    await settle()
+    checkLoginScreen(frame.contentDocument)
+    check(frame.contentDocument.querySelector('button[type="submit"]').getBoundingClientRect().bottom <= 568, 'Mobile login button off screen')
+    result.textContent = 'PASS'
+  }
+
+  frame.addEventListener('load', () => run().catch((error) => { result.textContent = 'FAIL: ' + error.message }), { once: true })
+</script>
