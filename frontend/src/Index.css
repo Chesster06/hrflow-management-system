@@ -4681,3 +4681,9 @@ button {
 @keyframes hrflow-spin {
   to { transform: rotate(360deg); }
 }
+
+.filter-result-count {
+  margin: -4px 20px 14px;
+  color: #8191a2;
+  font-size: 11px;
+}
