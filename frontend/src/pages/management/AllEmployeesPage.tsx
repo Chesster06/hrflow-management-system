@@ -20,15 +20,20 @@ type AllEmployeesPageProps = {
 }
 
 type EmployeeDialog = { kind: 'edit' | 'reset' | 'delete'; employee: Employee }
+type DirectoryStatus = 'all' | 'active' | 'pending' | 'revoked'
 
 export function AllEmployeesPage({ employees, departments, onAddEmployee, onSaved, onDeleted }: AllEmployeesPageProps) {
   const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState<DirectoryStatus>('all')
+  const [departmentFilter, setDepartmentFilter] = useState('all')
   const [dialog, setDialog] = useState<EmployeeDialog | null>(null)
   const [message, setMessage] = useState('')
   const action = useManagementAction()
   const selected = dialog?.employee
   const visibleEmployees = employees.filter(person =>
     [person.id, person.name, person.email, person.department, person.position].join(' ').toLowerCase().includes(searchTerm.trim().toLowerCase())
+    && (departmentFilter === 'all' || person.departmentId === departmentFilter)
+    && (statusFilter === 'all' || accessStatus(person) === statusFilter)
   )
   const activeEmployeeCount = employees.filter(person => accessStatus(person) === 'active').length
 
@@ -79,8 +84,29 @@ export function AllEmployeesPage({ employees, departments, onAddEmployee, onSave
             <span>Search employee</span>
             <input className="form-input" type="search" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Name, ID or department" />
           </label>
-          <button className="outline-button filter-button" type="button" disabled={!searchTerm} onClick={() => setSearchTerm('')}><Search size={16} /> Clear search</button>
+          <label className="filter-field">
+            <span>Department</span>
+            <select className="form-input" value={departmentFilter} onChange={event => setDepartmentFilter(event.target.value)}>
+              <option value="all">All departments</option>
+              {departments.map(department => <option key={department.id} value={department.id}>{department.name}</option>)}
+            </select>
+          </label>
+          <label className="filter-field">
+            <span>Access status</span>
+            <select className="form-input" value={statusFilter} onChange={event => setStatusFilter(event.target.value as DirectoryStatus)}>
+              <option value="all">All statuses</option>
+              <option value="active">Active</option>
+              <option value="pending">Pending</option>
+              <option value="revoked">Revoked</option>
+            </select>
+          </label>
+          <button className="outline-button filter-button" type="button"
+            disabled={!searchTerm && departmentFilter === 'all' && statusFilter === 'all'}
+            onClick={() => { setSearchTerm(''); setDepartmentFilter('all'); setStatusFilter('all') }}>
+            <Search size={16} /> Clear filters
+          </button>
         </div>
+        <p className="filter-result-count" role="status">Showing {visibleEmployees.length} of {employees.length} employees</p>
         <div className="table-wrapper">
           <DataTable className="data-table employee-directory-table">
             <thead><tr><th>Employee ID</th><th>Employee</th><th>Department</th><th>Position</th><th>Employment</th><th>Status</th><th>Action</th></tr></thead>
