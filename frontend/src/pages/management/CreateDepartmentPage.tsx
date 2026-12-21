@@ -3,20 +3,20 @@ import type { FormEvent } from 'react'
 import { api } from '../../api/Api'
 import { PageHeader, PagePanel } from '../../components/pages/PageLayout'
 import { pageDefinitions } from '../../config/PageDefinitions'
-import type { Department } from '../../data/Employees'
-import type { Employee } from '../../types/EmployeeTypes'
+import type { Department, EmployeeOption } from '../../data/Employees'
 import { ManagementError, useManagementAction, type ManagementAction } from './ManagementAction'
 
 type DepartmentProps = {
-  employees: Employee[]
+  employees: EmployeeOption[]
   onSaved: (department: Department) => void
 }
 
-export function CreateDepartmentPage(props: DepartmentProps) {
+export function CreateDepartmentPage({ message, ...props }: DepartmentProps & { message: string }) {
   const action = useManagementAction()
   return (
     <main className="page-content">
       <PageHeader {...pageDefinitions['create-department']} />
+      {message && <div className="info-note" role="status">{message}</div>}
       <div className="page-columns page-columns-single">
         <PagePanel title="New department" description="Create a department for your organization.">
           <DepartmentForm {...props} action={action} />

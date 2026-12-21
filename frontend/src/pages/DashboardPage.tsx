@@ -87,7 +87,7 @@ export function DashboardPage({ onNavigate, employee, allowedPages }: DashboardP
         {!data ? <div role="status" className="dashboard-panel dashboard-empty-state">{error || 'Loading…'}</div> : <>
         <section className="dashboard-panel dashboard-attendance-panel">
           <div className="dashboard-panel-heading"><div><h2>Today&apos;s attendance</h2><p>Your clock activity for today.</p></div><Clock3 size={18} /></div>
-          <div className="dashboard-empty-state">
+          <div className={`dashboard-empty-state${data.attendance.length ? ' dashboard-has-content' : ''}`}>
             {data.attendance.length ? data.attendance.slice(0, 5).map((entry, index) => (
               <strong key={index}>Clock {entry.type} · {entry.time}</strong>
             )) : <strong>No attendance activity recorded today.</strong>}
@@ -97,16 +97,18 @@ export function DashboardPage({ onNavigate, employee, allowedPages }: DashboardP
 
         <section className="dashboard-panel dashboard-approval-panel">
           <div className="dashboard-panel-heading"><div><h2>Items requiring attention</h2><p>Requests waiting for review.</p></div><Bell size={18} /></div>
-          {data.pending.length ? data.pending.slice(0, 5).map(item => (
-            <button type="button" className="dashboard-text-button" key={item.id} onClick={() => onNavigate(item.page)}>
-              {item.message} <ArrowRight size={14} />
-            </button>
-          )) : <div className="dashboard-empty-state"><strong>No requests require attention.</strong></div>}
+          {data.pending.length ? <div className="dashboard-empty-state dashboard-has-content">
+            {data.pending.slice(0, 5).map(item => (
+              <button type="button" className="dashboard-text-button" key={item.id} onClick={() => onNavigate(item.page)}>
+                {item.message} <ArrowRight size={14} />
+              </button>
+            ))}
+          </div> : <div className="dashboard-empty-state"><strong>No requests require attention.</strong></div>}
         </section>
 
         <section className="dashboard-panel dashboard-announcement-panel">
           <div className="dashboard-panel-heading"><div><h2>Announcements</h2><p>Latest updates from HR.</p></div><Megaphone size={18} /></div>
-          <div className="dashboard-empty-state">
+          <div className={`dashboard-empty-state${data.announcements.length ? ' dashboard-has-content' : ''}`}>
             {data.announcements.length ? data.announcements.slice(0, 5).map(item => (
               <div key={item.id} className="break-words">
                 <strong>{item.message}</strong>
@@ -125,7 +127,7 @@ export function DashboardPage({ onNavigate, employee, allowedPages }: DashboardP
 
         <section className="dashboard-panel dashboard-activity-panel">
           <div className="dashboard-panel-heading"><div><h2>Recent activity</h2><p>Your latest HR actions.</p></div><Clock3 size={18} /></div>
-          <div className="dashboard-empty-state">
+          <div className={`dashboard-empty-state${data.activity.length ? ' dashboard-has-content' : ''}`}>
             {data.activity.length ? data.activity.slice(0, 5).map(item => (
               <div key={item.id}><strong>{item.action} · {item.module}</strong> <small>{formatMalaysiaTimestamp(item.createdAt)}</small></div>
             )) : <strong>No recent activity.</strong>}

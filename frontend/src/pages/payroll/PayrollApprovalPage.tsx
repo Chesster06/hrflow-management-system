@@ -21,7 +21,7 @@ type PayrollApprovalPageProps = ReviewControls & {
   type: ApprovalPageType
   requests: ApprovalRequest[]
   feedback: ReactNode
-  revoke?: (id: string) => Promise<boolean>
+  revoke: (id: string) => Promise<boolean>
 }
 
 type ApprovalPageContent = {
@@ -30,6 +30,7 @@ type ApprovalPageContent = {
   panelDescription: string
   detailHeading: string
   valueHeading: string
+  revokeConfirmation: string
 }
 
 const approvalMonth = new Intl.DateTimeFormat('en-GB', {
@@ -43,6 +44,7 @@ const approvalPageContent: Record<ApprovalPageType, ApprovalPageContent> = {
     panelDescription: 'Review overtime requests before they are included in payroll.',
     detailHeading: 'OT hours',
     valueHeading: 'Remark',
+    revokeConfirmation: 'Revoke this OT approval and mark the overtime request as rejected?',
   },
   reimbursement: {
     pageKey: 'reimbursement-approval',
@@ -50,6 +52,7 @@ const approvalPageContent: Record<ApprovalPageType, ApprovalPageContent> = {
     panelDescription: 'Review employee claims before reimbursement is processed.',
     detailHeading: 'Claim type',
     valueHeading: 'Amount',
+    revokeConfirmation: 'Revoke this reimbursement approval and mark the claim as rejected?',
   },
 }
 
@@ -77,8 +80,8 @@ export function PayrollApprovalPage(props: PayrollApprovalPageProps) {
   }
 
   const revokeSelectedRequest = async () => {
-    if (!selectedRequest || selectedRequest.status !== 'approved' || !revoke) return
-    if (!window.confirm('Revoke this reimbursement approval and mark the claim as rejected?')) return
+    if (selectedRequest?.status !== 'approved' || busy) return
+    if (!window.confirm(content.revokeConfirmation)) return
     if (await revoke(selectedRequest.id)) closeRequestDetails()
   }
 
@@ -126,7 +129,7 @@ export function PayrollApprovalPage(props: PayrollApprovalPageProps) {
   const pendingRequests = requests.filter((request) => request.status === 'pending')
   const settledRequests = requests.filter((request) => request.status !== 'pending')
 
-  const renderReimbursementTable = (requestList: ApprovalRequest[], tableClass: string) => (
+  const renderApprovalTable = (requestList: ApprovalRequest[], tableClass: string) => (
     <div className="table-wrapper">
       <DataTable className={`data-table approval-table payroll-approval-table ${tableClass}`}>
         <thead>
@@ -149,7 +152,7 @@ export function PayrollApprovalPage(props: PayrollApprovalPageProps) {
               <td><StatusIndicator status={request.status} /></td>
               <td>
                 <div className="approval-actions">
-                  <button className="approval-button reimbursement-view-button" type="button" aria-label={`View details for claim ${request.id}`} onClick={(event) => openRequestDetails(request, event.currentTarget)}>
+                  <button className="approval-button reimbursement-view-button" type="button" aria-label={`View details for ${type === 'ot' ? 'OT request' : 'claim'} ${request.id}`} onClick={(event) => openRequestDetails(request, event.currentTarget)}>
                     <Eye size={14} /> View Details
                   </button>
                 </div>
@@ -171,62 +174,25 @@ export function PayrollApprovalPage(props: PayrollApprovalPageProps) {
         <SummaryCard label="Total requests" value={String(requests.length)} detail="Current queue" />
       </div>
 
-      {type === 'reimbursement' ? (
-        <PagePanel title={content.panelTitle} description={content.panelDescription}>
-          <div className="payroll-approval-tabs" role="tablist" aria-label="Reimbursement request sections">
-            <button className={`payroll-approval-tab${activeSection === 'pending' ? ' is-active' : ''}`} id="pending-approval-tab" type="button" role="tab" aria-selected={activeSection === 'pending'} aria-controls="pending-approval-panel" onClick={() => setActiveSection('pending')}>
-              <span>Pending requests</span><span className="payroll-approval-count">{pendingRequests.length}</span>
-            </button>
-            <button className={`payroll-approval-tab${activeSection === 'settled' ? ' is-active' : ''}`} id="settled-approval-tab" type="button" role="tab" aria-selected={activeSection === 'settled'} aria-controls="settled-approval-panel" onClick={() => setActiveSection('settled')}>
-              <span>Settled requests</span><span className="payroll-approval-count">{settledRequests.length}</span>
-            </button>
-          </div>
-          {activeSection === 'pending' ? (
-            <section className="payroll-approval-tab-panel" id="pending-approval-panel" role="tabpanel" aria-labelledby="pending-approval-tab">
-              {pendingRequests.length > 0 ? renderReimbursementTable(pendingRequests, 'payroll-pending-table') : <p className="approval-empty-state">No pending reimbursement requests.</p>}
-            </section>
-          ) : (
-            <section className="payroll-approval-tab-panel" id="settled-approval-panel" role="tabpanel" aria-labelledby="settled-approval-tab">
-              {settledRequests.length > 0 ? renderReimbursementTable(settledRequests, 'payroll-settled-table') : <p className="approval-empty-state">No settled reimbursement requests.</p>}
-            </section>
-          )}
-        </PagePanel>
-      ) : (
-        <PagePanel title={content.panelTitle} description={content.panelDescription}>
-          <div className="table-wrapper">
-            <DataTable className="data-table approval-table">
-              <thead>
-                <tr>
-                  <th>Employee</th>
-                  <th>Date</th>
-                  <th>{content.detailHeading}</th>
-                  <th>{content.valueHeading}</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {requests.length > 0 ? requests.map((request) => (
-                  <tr key={request.id}>
-                    <td><strong>{request.employee}</strong></td>
-                    <td>{request.date}</td>
-                    <td>{request.detail}</td>
-                    <td>{request.value}</td>
-                    <td><StatusIndicator status={request.status} /></td>
-                    <td>
-                      <div className="approval-actions">
-                        <button className="approval-button reimbursement-view-button" type="button" aria-label={`View details for OT request ${request.id}`} onClick={(event) => openRequestDetails(request, event.currentTarget)}>
-                          <Eye size={14} /> View Details
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                )) : <tr><td className="table-empty-cell" colSpan={6}>No overtime requests yet.</td></tr>}
-              </tbody>
-            </DataTable>
-          </div>
-        </PagePanel>
-      )}
+      <PagePanel title={content.panelTitle} description={content.panelDescription}>
+        <div className="payroll-approval-tabs" role="tablist" aria-label={`${type === 'ot' ? 'OT' : 'Reimbursement'} request sections`}>
+          <button className={`payroll-approval-tab${activeSection === 'pending' ? ' is-active' : ''}`} id="pending-approval-tab" type="button" role="tab" aria-selected={activeSection === 'pending'} aria-controls="pending-approval-panel" onClick={() => setActiveSection('pending')}>
+            <span>Pending requests</span><span className="payroll-approval-count">{pendingRequests.length}</span>
+          </button>
+          <button className={`payroll-approval-tab${activeSection === 'settled' ? ' is-active' : ''}`} id="settled-approval-tab" type="button" role="tab" aria-selected={activeSection === 'settled'} aria-controls="settled-approval-panel" onClick={() => setActiveSection('settled')}>
+            <span>Settled requests</span><span className="payroll-approval-count">{settledRequests.length}</span>
+          </button>
+        </div>
+        {activeSection === 'pending' ? (
+          <section className="payroll-approval-tab-panel" id="pending-approval-panel" role="tabpanel" aria-labelledby="pending-approval-tab">
+            {pendingRequests.length > 0 ? renderApprovalTable(pendingRequests, 'payroll-pending-table') : <p className="approval-empty-state">No pending {type === 'ot' ? 'overtime' : 'reimbursement'} requests.</p>}
+          </section>
+        ) : (
+          <section className="payroll-approval-tab-panel" id="settled-approval-panel" role="tabpanel" aria-labelledby="settled-approval-tab">
+            {settledRequests.length > 0 ? renderApprovalTable(settledRequests, 'payroll-settled-table') : <p className="approval-empty-state">No settled {type === 'ot' ? 'overtime' : 'reimbursement'} requests.</p>}
+          </section>
+        )}
+      </PagePanel>
       {selectedRequest && (
         <div className="modal-overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeRequestDetails()}>
           <section ref={detailDialogRef} className="modal-card reimbursement-detail-card" role="dialog" aria-modal="true" aria-labelledby="payroll-request-detail-title">
@@ -266,7 +232,7 @@ export function PayrollApprovalPage(props: PayrollApprovalPageProps) {
                   allowSelfReview
                 />
               )}
-              {selectedRequest.status === 'approved' && revoke && (
+              {selectedRequest.status === 'approved' && (
                 <button className="approval-button approval-button-reject" type="button" disabled={busy} onClick={revokeSelectedRequest}>
                   <X size={14} /> Revoke approval
                 </button>

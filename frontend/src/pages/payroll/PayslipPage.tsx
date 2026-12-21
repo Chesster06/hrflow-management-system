@@ -20,7 +20,7 @@ export function PayslipPage() {
   return (
     <main className="page-content">
       <PageHeader {...page} />
-      <PagePanel title="Monthly payslips" description="View payslips by month and employee.">
+      <PagePanel title="My payslips" description="View and download your payslips by pay period.">
         <div className="table-wrapper">
           <DataTable className="data-table payslip-table">
             <thead><tr><th>Pay period</th><th>Employee</th><th>Gross pay</th><th>Deductions</th><th>Net pay</th><th>Action</th></tr></thead>

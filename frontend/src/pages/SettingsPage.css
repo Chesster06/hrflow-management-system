@@ -408,6 +408,18 @@
   font-size: 11px;
 }
 
+@media (max-width: 1024px) {
+  .settings-security-row .outline-button,
+  .settings-session-logout {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .settings-security-row strong { font-size: 14px; }
+  .settings-security-row small,
+  .settings-panel-heading p { font-size: 13px; }
+}
+
 @media (max-width: 860px) {
   .settings-grid,
   .settings-form-fields {
@@ -427,14 +439,19 @@
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 520px) {
   .settings-security-list {
     padding: 4px 12px;
   }
 
   .settings-security-row {
+    flex-wrap: wrap;
     gap: 7px;
   }
+
+  .settings-security-row > div { flex-basis: 100%; }
+  .settings-security-row .outline-button { width: 100%; }
+  .settings-session-logout { margin-left: auto; }
 
   .settings-security-row > svg {
     display: none;

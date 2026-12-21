@@ -6,15 +6,16 @@ import { PageHeader, PagePanel, SummaryCard } from '../../components/pages/PageL
 import { EmptyState } from '../../components/pages/EmptyState'
 import { StatusIndicator } from '../../components/pages/StatusIndicator'
 import { pageDefinitions } from '../../config/PageDefinitions'
-import { accessStatus, type Department } from '../../data/Employees'
+import { accessStatus, type DepartmentOption } from '../../data/Employees'
 import type { Employee } from '../../types/EmployeeTypes'
 import { EmployeeForm, PasswordField } from './AddEmployeePage'
 import { ManagementConfirmation, ManagementDialog, ManagementError, useManagementAction } from './ManagementAction'
 
 type AllEmployeesPageProps = {
   employees: Employee[]
-  departments: Department[]
-  onAddEmployee: () => void
+  departments: DepartmentOption[]
+  viewer: Employee
+  onAddEmployee?: () => void
   onSaved: (employee: Employee) => void
   onDeleted: (id: string) => void
 }
@@ -22,7 +23,7 @@ type AllEmployeesPageProps = {
 type EmployeeDialog = { kind: 'edit' | 'reset' | 'delete'; employee: Employee }
 type DirectoryStatus = 'all' | 'active' | 'pending' | 'revoked'
 
-export function AllEmployeesPage({ employees, departments, onAddEmployee, onSaved, onDeleted }: AllEmployeesPageProps) {
+export function AllEmployeesPage({ employees, departments, viewer, onAddEmployee, onSaved, onDeleted }: AllEmployeesPageProps) {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<DirectoryStatus>('all')
   const [departmentFilter, setDepartmentFilter] = useState('all')
@@ -36,6 +37,9 @@ export function AllEmployeesPage({ employees, departments, onAddEmployee, onSave
     && (statusFilter === 'all' || accessStatus(person) === statusFilter)
   )
   const activeEmployeeCount = employees.filter(person => accessStatus(person) === 'active').length
+  const editableDepartments = new Set(departments.filter(team => team.canManageMembers).map(team => team.id))
+  const canManage = (person: Employee) => viewer.role === 'admin' ||
+    (person.role !== 'admin' && person.id !== viewer.id && editableDepartments.has(person.departmentId ?? ''))
 
   const open = (kind: EmployeeDialog['kind'], employee: Employee) => {
     setMessage('')
@@ -69,7 +73,7 @@ export function AllEmployeesPage({ employees, departments, onAddEmployee, onSave
   return (
     <main className="page-content">
       <PageHeader {...pageDefinitions['all-employees']}
-        actions={<button className="primary-button" type="button" onClick={onAddEmployee}><UserPlus size={16} /> Add employee</button>} />
+        actions={onAddEmployee && <button className="primary-button" type="button" onClick={onAddEmployee}><UserPlus size={16} /> Add employee</button>} />
 
       <div className="summary-grid">
         <SummaryCard label="Total employees" value={String(employees.length)} detail="All employee profiles" />
@@ -120,7 +124,7 @@ export function AllEmployeesPage({ employees, departments, onAddEmployee, onSave
                   <td>{person.employmentType}</td>
                   <td><StatusIndicator status={accessStatus(person)} /></td>
                   <td>
-                    <div className="table-actions">
+                    {canManage(person) ? <div className="table-actions">
                       <button className="table-action" type="button" onClick={() => open('edit', person)} aria-label={`Edit ${person.name}`} title="Edit employee"><Pencil size={15} /></button>
                       {person.role !== 'admin' && <>
                         <button className="table-action" type="button" onClick={() => open('reset', person)}
@@ -130,7 +134,7 @@ export function AllEmployeesPage({ employees, departments, onAddEmployee, onSave
                           <Trash2 size={15} />
                         </button>
                       </>}
-                    </div>
+                    </div> : <span>View only</span>}
                   </td>
                 </tr>
               ))}

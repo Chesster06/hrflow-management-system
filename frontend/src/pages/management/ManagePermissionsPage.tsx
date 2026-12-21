@@ -1,41 +1,40 @@
 import { DataTable } from '../../components/pages/DataTable'
-import { Building2, Pencil, Plus, Save, ShieldCheck, Trash2 } from 'lucide-react'
+import { Building2, CheckCircle2, LockKeyhole, Pencil, Plus, Save, ShieldCheck, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../../api/Api'
-import { departmentPermissionCategories } from '../../config/DepartmentPermissionCategories'
+import { departmentPermissionCategories, fixedSidebarPages } from '../../config/DepartmentPermissionCategories'
 import { PageHeader, PagePanel } from '../../components/pages/PageLayout'
 import { pageDefinitions } from '../../config/PageDefinitions'
-import type { Department } from '../../data/Employees'
-import type { Employee } from '../../types/EmployeeTypes'
+import type { DepartmentOption, EmployeeOption } from '../../data/Employees'
 import type { PageKey } from '../../types/PageTypes'
 import { ManagementConfirmation, ManagementDialog, ManagementError, useManagementAction } from './ManagementAction'
 
 type PermissionProps = {
-  employees: Employee[]
-  departments: Department[]
+  employees: EmployeeOption[]
+  departments: DepartmentOption[]
   pages: string[]
+  readOnlyDepartmentId?: string
+  onSaved: (department: DepartmentOption) => void
 }
 
-function pageLabel(key: string) {
-  return pageDefinitions[key as PageKey]?.title ?? key
+function pageLabel(key: PageKey) {
+  return pageDefinitions[key].title
 }
 
-export function ManagePermissionsPage({ employees, departments, pages }: PermissionProps) {
+export function ManagePermissionsPage({ employees, departments, pages, readOnlyDepartmentId, onSaved }: PermissionProps) {
   const [dialog, setDialog] = useState<'add' | 'edit' | 'delete' | null>(null)
   const [departmentId, setDepartmentId] = useState('')
   const [permissions, setPermissions] = useState<string[]>([])
   const action = useManagementAction()
 
   const grantedDepartments = departments.filter(department => department.permissions?.length)
-  const availableDepartments = departments.filter(department => !department.permissions?.length)
+  const availableDepartments = departments.filter(department => !department.permissions?.length && department.id !== readOnlyDepartmentId)
   const selectedDepartment = departments.find(department => department.id === departmentId)
-  const categories = departmentPermissionCategories.map(category => ({
-    ...category,
-    pages: category.pages.filter(page => pages.includes(page)),
-  })).filter(category => category.pages.length)
+  const editablePages = new Set(pages)
+  const selectedCount = permissions.filter(page => editablePages.has(page)).length
 
-  const departmentMembers = (id: string) => employees.filter(employee => employee.departmentId === id && employee.role !== 'admin')
-  const open = (kind: 'add' | 'edit' | 'delete', department?: Department) => {
+  const departmentMembers = (id: string) => employees.filter(employee => employee.departmentId === id)
+  const open = (kind: 'add' | 'edit' | 'delete', department?: DepartmentOption) => {
     action.clearError()
     setDialog(kind)
     setDepartmentId(department?.id ?? '')
@@ -45,11 +44,11 @@ export function ManagePermissionsPage({ employees, departments, pages }: Permiss
 
   const save = async () => {
     if (!selectedDepartment) return
-    await api<Department>('/departments/' + encodeURIComponent(selectedDepartment.id) + '/permissions', 'PUT', {
+    const saved = await api<DepartmentOption>('/departments/' + encodeURIComponent(selectedDepartment.id) + '/permissions', 'PUT', {
       permissions: dialog === 'delete' ? [] : permissions,
     })
+    onSaved(saved)
     close()
-    window.location.reload()
   }
 
   return (
@@ -72,20 +71,22 @@ export function ManagePermissionsPage({ employees, departments, pages }: Permiss
                     <td>{members.length ? members.map(member => member.name).join(', ') : 'No non-admin employees'}</td>
                     <td>
                       <div className="permission-summary-list">
-                        {categories.map(category => {
+                        <div><strong>Always available</strong><span>{fixedSidebarPages.map(pageLabel).join(', ')}</span></div>
+                        {departmentPermissionCategories.map(category => {
                           const assignedPages = category.pages.filter(page => department.permissions?.includes(page))
                           if (!assignedPages.length) return null
                           return <div key={category.name}><strong>{category.name}</strong><span>{assignedPages.map(pageLabel).join(', ')}</span></div>
                         })}
-                        {!department.permissions?.length && <span>—</span>}
                       </div>
                     </td>
                     <td><span className="status-indicator status-indicator-success"><ShieldCheck size={15} /> Assigned</span></td>
                     <td>
-                      <div className="table-actions">
+                      {department.id === readOnlyDepartmentId ? <span>Admin only</span> : <div className="table-actions">
                         <button className="table-action" type="button" onClick={() => open('edit', department)} aria-label={`Edit ${department.name} permissions`} title="Edit permission"><Pencil size={15} /></button>
-                        <button className="table-action table-action-danger" type="button" onClick={() => open('delete', department)} aria-label={`Remove ${department.name} permissions`} title="Remove permissions"><Trash2 size={15} /></button>
-                      </div>
+                        {department.permissions?.every(page => editablePages.has(page)) && (
+                          <button className="table-action table-action-danger" type="button" onClick={() => open('delete', department)} aria-label={`Remove ${department.name} permissions`} title="Remove permissions"><Trash2 size={15} /></button>
+                        )}
+                      </div>}
                     </td>
                   </tr>
                 )
@@ -95,8 +96,6 @@ export function ManagePermissionsPage({ employees, departments, pages }: Permiss
           </DataTable>
         </div>
       </PagePanel>
-      <div className="info-note"><ShieldCheck size={17} /> Employees inherit department access. Leave, attendance, reimbursement and overtime reviewers can approve their own requests.</div>
-
       {(dialog === 'add' || dialog === 'edit') && (
         <ManagementDialog
           title={dialog === 'add' ? 'Add Department Permission' : 'Edit Department Permission'}
@@ -117,16 +116,28 @@ export function ManagePermissionsPage({ employees, departments, pages }: Permiss
                   ))}
                 </select>
               </label>
-              <span role="status">{permissions.length} of {pages.length} pages selected</span>
+              <span role="status">{selectedCount} of {editablePages.size} optional pages selected</span>
             </div>
             <div className="permission-category-list" role="group" aria-label="Page access">
-              {categories.map(({ id, icon: CategoryIcon, name, pages: categoryPages }) => (
-                <section key={id} className="permission-category" style={{ gridArea: id }} aria-labelledby={`permission-${id}`}>
-                  <h3 id={`permission-${id}`}><CategoryIcon size={15} aria-hidden="true" />{name}</h3>
+              <section className="permission-category permission-fixed" aria-labelledby="permission-fixed">
+                <h3 id="permission-fixed"><LockKeyhole size={15} aria-hidden="true" />Always available</h3>
+                <div className="permission-checkbox-grid">
+                  {fixedSidebarPages.map(page => (
+                    <div className="permission-fixed-page" key={page}>
+                      <CheckCircle2 size={15} aria-hidden="true" />{pageLabel(page)}
+                    </div>
+                  ))}
+                </div>
+              </section>
+              {departmentPermissionCategories.map(({ icon: CategoryIcon, name, pages: categoryPages }) => (
+                <section key={name} className="permission-category" aria-label={name}>
+                  <h3><CategoryIcon size={15} aria-hidden="true" />{name}
+                    {categoryPages.every(page => !editablePages.has(page)) && <small>Admin only</small>}
+                  </h3>
                   <div className="permission-checkbox-grid">
                     {categoryPages.map(page => (
                       <label className="permission-checkbox" key={page}>
-                        <input type="checkbox" checked={permissions.includes(page)} disabled={action.busy}
+                        <input type="checkbox" checked={permissions.includes(page)} disabled={action.busy || !editablePages.has(page)}
                           onChange={event => setPermissions(event.target.checked
                             ? [...permissions, page]
                             : permissions.filter(item => item !== page))} />
@@ -140,7 +151,7 @@ export function ManagePermissionsPage({ employees, departments, pages }: Permiss
             <ManagementError error={action.error} />
             <div className="form-actions">
               <button className="outline-button" type="button" disabled={action.busy} onClick={close}>Cancel</button>
-              <button className="primary-button" type="submit" disabled={action.busy || !selectedDepartment || !permissions.length}><Save size={16} /> Save permission</button>
+              <button className="primary-button" type="submit" disabled={action.busy || !selectedDepartment || (dialog === 'add' && !permissions.length)}><Save size={16} /> Save permission</button>
             </div>
           </form>
         </ManagementDialog>

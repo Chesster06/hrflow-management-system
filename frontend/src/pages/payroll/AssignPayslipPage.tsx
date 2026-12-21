@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { api } from '../../api/Api'
 import { useResource } from '../../api/UseResource'
 import { PageHeader, PagePanel } from '../../components/pages/PageLayout'
+import { RinggitField } from '../../components/payroll/RinggitField'
 import { pageDefinitions } from '../../config/PageDefinitions'
 import type { Employee } from '../../types/EmployeeTypes'
 
@@ -81,17 +82,11 @@ export function AssignPayslipPage() {
             </select>
           </label>
           <label className="form-field"><span>Pay month</span><input type="month" className="form-input" name="month" required disabled={saving} /></label>
-          <label className="form-field"><span>Gross pay (RM)</span>
-            <input className="form-input" name="gross" inputMode="decimal" placeholder="3000.00" required disabled={saving}
-              pattern="[0-9]{1,10}([.][0-9]{1,2})?" title="Enter up to two decimal places" value={gross} onChange={event => setGross(event.target.value)} />
-          </label>
-          <label className="form-field"><span>Deductions (RM)</span>
-            <input className="form-input" name="deductions" inputMode="decimal" placeholder="0.00" required disabled={saving}
-              pattern="[0-9]{1,10}([.][0-9]{1,2})?" title="Enter up to two decimal places" value={deductions} onChange={event => setDeductions(event.target.value)} />
-          </label>
-          <label className="form-field"><span>Net pay (RM)</span>
-            <input className="form-input" readOnly value={net} placeholder="Calculated automatically" />
-          </label>
+          <RinggitField label="Gross pay" name="gross" placeholder="3000.00" required disabled={saving}
+            pattern="[0-9]{1,10}([.][0-9]{1,2})?" title="Enter up to two decimal places" value={gross} onChange={event => setGross(event.target.value)} />
+          <RinggitField label="Deductions" name="deductions" required disabled={saving}
+            pattern="[0-9]{1,10}([.][0-9]{1,2})?" title="Enter up to two decimal places" value={deductions} onChange={event => setDeductions(event.target.value)} />
+          <RinggitField label="Net pay" readOnly value={net} placeholder="Auto-calculated" />
           <label className="form-field"><span>Payslip PDF</span><input className="form-input" id="payslip-upload" name="file" type="file" accept="application/pdf" required disabled={saving} /></label>
           <div className="form-actions assign-payslip-actions">
             <span className="assign-payslip-feedback" role="status">{error || employeeError || message}</span>

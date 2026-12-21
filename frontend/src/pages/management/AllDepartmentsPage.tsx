@@ -3,13 +3,13 @@ import { useState } from 'react'
 import { api } from '../../api/Api'
 import { PageHeader, PagePanel } from '../../components/pages/PageLayout'
 import { pageDefinitions } from '../../config/PageDefinitions'
-import type { Department } from '../../data/Employees'
-import type { Employee } from '../../types/EmployeeTypes'
+import type { Department, EmployeeOption } from '../../data/Employees'
 import { DepartmentForm } from './CreateDepartmentPage'
 import { ManagementConfirmation, ManagementDialog, useManagementAction } from './ManagementAction'
 
 type DepartmentProps = {
-  employees: Employee[]
+  employees: EmployeeOption[]
+  canCreate: boolean
   departments: Department[]
   onSaved: (department: Department) => void
   onDeleted: (id: string) => void
@@ -17,7 +17,7 @@ type DepartmentProps = {
 
 type DepartmentDialog = { kind: 'add' } | { kind: 'edit' | 'delete'; department: Department }
 
-export function AllDepartmentsPage({ employees, departments, onSaved, onDeleted }: DepartmentProps) {
+export function AllDepartmentsPage({ employees, departments, canCreate, onSaved, onDeleted }: DepartmentProps) {
   const [dialog, setDialog] = useState<DepartmentDialog | null>(null)
   const action = useManagementAction()
   const open = (next: DepartmentDialog) => {
@@ -39,7 +39,7 @@ export function AllDepartmentsPage({ employees, departments, onSaved, onDeleted 
   return (
     <main className="page-content">
       <PageHeader {...pageDefinitions['all-departments']}
-        actions={<button className="primary-button" type="button" onClick={() => open({ kind: 'add' })}><Plus size={16} /> Add department</button>} />
+        actions={canCreate && <button className="primary-button" type="button" onClick={() => open({ kind: 'add' })}><Plus size={16} /> Add department</button>} />
       <PagePanel title="All Departments" description="Manage departments assigned to employees.">
         <div className="department-list">
           {departments.map(department => (

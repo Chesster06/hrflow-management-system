@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CalendarSearch,
   CheckCircle2,
+  CircleHelp,
   ClipboardCheck,
   ContactRound,
   Clock3,
@@ -15,12 +16,18 @@ import {
   LayoutDashboard,
   MapPin,
   Receipt,
+  Settings,
   Settings2,
   UserPlus,
   UsersRound,
   WalletCards,
 } from 'lucide-react'
 import type { NavigationItem } from '../types/NavigationTypes'
+
+export const footerMenuItems = [
+  { label: 'Settings', icon: Settings, pageKey: 'settings' },
+  { label: 'Help and Support', icon: CircleHelp, pageKey: 'help-and-support' },
+] satisfies NavigationItem[]
 
 const managementMenuItems: NavigationItem[] = [
   { label: 'All Employees', icon: UsersRound, pageKey: 'all-employees' },
@@ -49,7 +56,7 @@ const payrollMenuItems: NavigationItem[] = [
   { label: 'Reimbursement Claim', icon: WalletCards, pageKey: 'reimbursement-claim' },
   { label: 'Reimbursement List', icon: Receipt, pageKey: 'reimbursement-list' },
   { label: 'Reimbursement Approval', icon: CheckCircle2, pageKey: 'reimbursement-approval' },
-  { label: 'OT Allowance', icon: Clock3, pageKey: 'ot-allowance' },
+  { label: 'OT Appeal', icon: Clock3, pageKey: 'ot-allowance' },
   { label: 'OT Approval', icon: CheckCircle2, pageKey: 'ot-approval' },
 ]
 

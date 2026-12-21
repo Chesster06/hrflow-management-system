@@ -19,8 +19,8 @@ function pendingReviews(actor: Actor): Notification[] {
   return queues.filter(queue => can(actor, queue.page)).flatMap(queue => {
     const pending = database.prepare(`
       SELECT count(*) AS total, max(created_at) AS latest FROM ${queue.table}
-      WHERE status='pending' AND employee_id<>?
-    `).get(actor.id) as { total: number; latest: string }
+      WHERE status='pending'
+    `).get() as { total: number; latest: string }
     if (!pending.total) return []
     return [{ id: queue.page, message: queue.label + ' awaiting review (' + pending.total + ')',
       page: queue.page, createdAt: pending.latest }]

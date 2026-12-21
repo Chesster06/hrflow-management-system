@@ -208,7 +208,22 @@
   font-size: 11px;
 }
 
+@media (max-width: 1024px) {
+  .help-search input { height: 100%; font-size: 16px; }
+  .help-search kbd { display: none; }
+  .help-search-clear { width: 44px; height: 44px; margin-right: -10px; }
+  .help-topic-chip { min-height: 44px; font-size: 12px; }
+  .help-question h3 { font-size: 14px; }
+  .help-hero > p, .help-section-heading p, .help-section-heading > span,
+  .help-question p, .help-empty-state p, .help-common-questions {
+    color: #5c7085;
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 700px) {
+  .help-common-questions > span { width: 100%; }
+
   .help-page {
     padding-top: 20px;
   }

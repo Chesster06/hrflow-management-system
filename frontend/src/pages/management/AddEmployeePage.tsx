@@ -3,21 +3,22 @@ import { useState, type FormEvent } from 'react'
 import { api } from '../../api/Api'
 import { PageHeader, PagePanel } from '../../components/pages/PageLayout'
 import { pageDefinitions } from '../../config/PageDefinitions'
-import type { Department } from '../../data/Employees'
+import type { DepartmentOption, EmployeeOption } from '../../data/Employees'
 import type { Employee } from '../../types/EmployeeTypes'
 import { ManagementError, useManagementAction, type ManagementAction } from './ManagementAction'
 
 type EmployeeFormProps = {
-  employees: Employee[]
-  departments: Department[]
+  employees: EmployeeOption[]
+  departments: DepartmentOption[]
   onSaved: (employee: Employee) => void
 }
 
-export function AddEmployeePage(props: EmployeeFormProps) {
+export function AddEmployeePage({ message, ...props }: EmployeeFormProps & { message: string }) {
   const action = useManagementAction()
   return (
     <main className="page-content">
       <PageHeader {...pageDefinitions['add-employee']} />
+      {message && <div className="info-note" role="status">{message}</div>}
       <div className="page-columns page-columns-single">
         <PagePanel title="Employee details" description="Fill in the employee information below.">
           <EmployeeForm {...props} action={action} />
@@ -143,7 +144,11 @@ export function EmployeeForm({ employees, departments, employee, action, onSaved
         <span>Department</span>
         <select className="form-input" name="departmentId" defaultValue={employee?.departmentId ?? ''} required>
           <option value="" disabled>Select department</option>
-          {departments.map(department => <option key={department.id} value={department.id}>{department.name}</option>)}
+          {departments.map(department => (
+            <option key={department.id} value={department.id} disabled={!department.canManageMembers}>
+              {department.name}{!department.canManageMembers && ' (Admin required)'}
+            </option>
+          ))}
         </select>
       </label>
       <label className="form-field">

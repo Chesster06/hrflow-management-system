@@ -3,14 +3,20 @@ import { z } from 'zod'
 import { database } from '../database/Database.js'
 import { ApiError, localDate } from './Access.js'
 
-export const grantablePages = [
+export const standardPages = [
   'employee-profile',
   'my-attendance', 'attendance-record', 'attendance-correction', 'correction-approval',
   'remote-attendance', 'remote-attendance-approval',
   'annual-leave', 'sick-leave', 'emergency-leave', 'unpaid-leave', 'leave-approval',
   'payslip', 'assign-payslip', 'reimbursement-claim', 'reimbursement-list', 'reimbursement-approval', 'ot-allowance', 'ot-approval',
   'employee-report', 'attendance-report', 'leave-report', 'payroll-report', 'overtime-report', 'reimbursement-report',
-]
+] as const
+
+export const managementPages = [
+  'all-employees', 'all-departments', 'add-employee', 'manage-permissions', 'create-department', 'audit-trail',
+] as const
+
+export const grantablePages = [...standardPages, ...managementPages] as const
 
 export const passwordSchema = z.string().min(10).max(128).refine(value => value.trim().length >= 10, {
   message: 'Use at least 10 characters for your password.',

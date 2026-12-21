@@ -1,6 +1,7 @@
 import { Send } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { PageHeader, PagePanel } from '../../components/pages/PageLayout'
+import { RinggitField } from '../../components/payroll/RinggitField'
 import { pageDefinitions } from '../../config/PageDefinitions'
 import { allowedAttachmentTypes, attachmentHint, selectedFiles } from '../../utils/FileAttachments'
 import { useRequests } from './UseRequests'
@@ -46,7 +47,7 @@ export function ReimbursementClaimPage({ onSubmitted }: { onSubmitted: () => voi
               </label>
             )}
             <label className="form-field"><span>Expense date</span><input className="form-input" name="expenseDate" disabled={busy} type="date" required /></label>
-            <label className="form-field"><span>Amount</span><input className="form-input" name="amount" disabled={busy} type="number" min="0.01" max="9999999999.99" step="0.01" placeholder="RM 0.00" required /></label>
+            <RinggitField label="Amount" name="amount" type="number" min="0.01" max="9999999999.99" step="0.01" required disabled={busy} />
             <label className="form-field"><span>Description</span><textarea className="form-input form-textarea" name="description" disabled={busy} maxLength={2000} placeholder="Describe the business expense" /></label>
             <label className="form-field">
               <span>Receipt</span>

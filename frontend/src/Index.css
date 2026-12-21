@@ -1027,6 +1027,8 @@ button {
 
 .employee-profile-identity {
   display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 5px;
 }
 
@@ -1138,6 +1140,8 @@ button {
 
 .employee-profile-detail-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
 }
 
 .employee-profile-detail-list > div {
@@ -1452,6 +1456,29 @@ button {
   box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.08);
 }
 
+.ringgit-input {
+  display: flex;
+  min-width: 0;
+}
+
+.ringgit-prefix {
+  display: grid;
+  flex: none;
+  white-space: nowrap;
+  place-items: center;
+  padding-inline: 12px;
+  border: 1px solid #dfe6ee;
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  background: #f8fafc;
+  user-select: none;
+}
+
+.ringgit-input .form-input {
+  min-width: 0;
+  border-radius: 0 6px 6px 0;
+}
+
 .password-input-row {
   display: flex;
   align-items: stretch;
@@ -1645,6 +1672,7 @@ button {
 }
 
 .time-picker-clock {
+  --clock-radius: 66px;
   position: relative;
   width: 188px;
   height: 188px;
@@ -1658,7 +1686,7 @@ button {
   top: 50%;
   left: 50%;
   width: 2px;
-  height: 64px;
+  height: var(--clock-radius);
   background: #0d6efd;
   transform-origin: 50% 100%;
 }
@@ -1836,6 +1864,7 @@ button {
 
 .permission-department {
   width: min(100%, 440px);
+  white-space: nowrap;
   color: #334155;
   font-weight: 600;
 }
@@ -1847,12 +1876,15 @@ button {
 
 .permission-category-list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-areas:
-    "employee attendance leave payroll"
-    "reports  attendance leave payroll";
-  grid-template-rows: auto 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px 12px;
+}
+
+/* Stack the fixed links and Employees together beside the longer groups. */
+@container (width > 480px) {
+  .permission-category { grid-row: span 2; }
+  .permission-fixed { grid-area: 1 / 1; }
+  .permission-fixed + .permission-category { grid-area: 2 / 1; }
 }
 
 .permission-category {
@@ -1881,6 +1913,12 @@ button {
   color: #0d6efd;
 }
 
+.permission-category h3 small {
+  margin-left: auto;
+  color: #64748b;
+  font-size: 11px;
+}
+
 .permission-checkbox-grid {
   display: grid;
   flex: 1;
@@ -1888,23 +1926,27 @@ button {
   grid-auto-rows: 1fr;
 }
 
-.permission-checkbox {
+.permission-checkbox,
+.permission-fixed-page {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 7px 12px;
+  min-height: 32px;
+  padding: 5px 12px;
   color: #475569;
   font-size: 12px;
-  cursor: pointer;
   overflow-wrap: anywhere;
 }
 
-.permission-checkbox + .permission-checkbox {
+.permission-fixed-page svg { color: #168456; }
+.permission-checkbox { cursor: pointer; }
+.permission-checkbox:has(input:disabled) { cursor: default; }
+
+.permission-checkbox-grid > * + * {
   border-top: 1px solid #edf1f5;
 }
 
-.permission-checkbox:hover,
+.permission-checkbox:has(input:enabled):hover,
 .permission-checkbox:focus-within {
   background: #f6f9fd;
 }
@@ -1923,8 +1965,18 @@ button {
 }
 
 .permission-form .form-actions {
-  padding-top: 14px;
+  position: sticky;
+  bottom: 0;
+  padding-block: 12px 16px;
+  margin-bottom: -16px;
+  background: #fff;
   border-top: 1px solid #edf1f5;
+}
+
+@media screen and (min-width: 1025px) and (max-height: 800px) {
+  .permission-form { gap: 12px; padding-top: 12px; }
+  .permission-category h3 { padding-block: 6px; }
+  .permission-checkbox, .permission-fixed-page { min-height: 30px; }
 }
 
 @container (max-width: 960px) {
@@ -1941,11 +1993,6 @@ button {
 @container (max-width: 840px) {
   .permission-category-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas:
-      "employee attendance"
-      "reports  attendance"
-      "leave    payroll";
-    grid-template-rows: auto;
   }
 
   .permission-checkbox {
@@ -1973,13 +2020,16 @@ button {
 
   .permission-category-list {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "employee" "attendance" "leave" "payroll" "reports";
   }
 
-  .permission-form .form-actions > button {
-    flex: 1;
+  .department-permission-dialog .permission-form .form-actions > button {
+    flex: 1 1 0;
     min-width: 0;
     padding-inline: 6px;
+  }
+
+  .department-permission-dialog .permission-form .form-actions .primary-button {
+    flex-grow: 1.5;
   }
 }
 
@@ -2089,6 +2139,14 @@ button {
     align-items: stretch;
   }
 
+  .assign-payslip-feedback {
+    flex: none;
+  }
+
+  .assign-payslip-feedback:empty {
+    display: none;
+  }
+
   .assign-payslip-actions .primary-button {
     width: 100%;
     justify-content: center;
@@ -2115,6 +2173,12 @@ button {
 
 .checklist svg {
   color: #0d6efd;
+}
+
+.filter-result-count {
+  margin: -4px 20px 14px;
+  color: #8191a2;
+  font-size: 11px;
 }
 
 .table-wrapper {
@@ -2441,12 +2505,41 @@ button {
 
 .leave-approval-table :is(th, td) {
   padding-inline: 10px;
+}
+
+.leave-approval-table :is(th, td):is(:first-child, :nth-child(2), :nth-child(6)) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.leave-approval-table :is(th, td):is(:nth-child(3), :nth-child(4)) {
-  width: 98px;
+.leave-approval-table :is(th, td):first-child {
+  width: 17%;
+  padding-left: 20px;
+}
+
+.leave-approval-table :is(th, td):nth-child(n + 3) {
+  text-align: center;
+}
+
+.leave-approval-table th:is(:nth-child(2), :nth-child(3), :nth-child(4)) {
+  width: 12%;
+}
+
+.leave-approval-table th:nth-child(5) {
+  width: 8%;
+}
+
+/* Reason takes the remaining space, with room reserved for View Details. */
+.leave-approval-table th:nth-child(7) {
+  width: 13%;
+}
+
+.leave-approval-table th:last-child {
+  width: max(132px, 10cqw);
+}
+
+.leave-approval-table .status-indicator {
+  vertical-align: middle;
 }
 
 .leave-approval-tabs {
@@ -2511,30 +2604,6 @@ button {
   color: #94a3b8;
   font-size: 11px;
   text-align: center;
-}
-
-.leave-approval-table th:nth-child(5),
-.leave-approval-table td:nth-child(5) {
-  width: 54px;
-  text-align: center;
-}
-
-.leave-approval-table th:nth-child(7),
-.leave-approval-table td:nth-child(7) {
-  width: 100px;
-  text-align: center;
-}
-
-.leave-approval-table th:last-child,
-.leave-approval-table td:last-child {
-  width: 124px;
-  text-align: center;
-  padding-left: 8px;
-  padding-right: 8px;
-}
-
-.leave-settled-table :is(th, td):last-child {
-  width: 124px;
 }
 
 .leave-approval-actions {
@@ -3090,6 +3159,35 @@ button {
 
 .remote-attendance-table {
   min-width: 760px;
+  table-layout: fixed;
+}
+
+.remote-attendance-table th:first-child {
+  width: 26%;
+}
+
+.remote-attendance-table th:nth-child(2) {
+  width: 20%;
+}
+
+/* Equal widths for Remark and Action keep Status at their midpoint. */
+.remote-attendance-table th:is(:nth-child(3), :last-child) {
+  width: 14%;
+}
+
+.remote-attendance-table td:first-child,
+.remote-attendance-table td:nth-child(3) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.remote-attendance-table :is(th, td):nth-last-child(-n + 3) {
+  padding-inline: 8px;
+  text-align: center;
+}
+
+.remote-attendance-table .status-indicator {
+  vertical-align: middle;
 }
 
 .remote-attendance-empty-state {
@@ -3170,7 +3268,7 @@ button {
 }
 
 .attendance-summary-report .attendance-report-table {
-  min-width: 1180px;
+  min-width: 0;
 }
 
 .attendance-summary-report .attendance-report-table th {
@@ -3184,6 +3282,28 @@ button {
 
 .attendance-print-only-report {
   display: none;
+}
+
+@media screen and (max-width: 800px) {
+  .attendance-report-heading {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .attendance-report-heading .modal-close {
+    grid-area: 1 / 2;
+  }
+
+  .attendance-report-title-block {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
+  .attendance-report-period,
+  .attendance-report-preview-actions {
+    padding: 14px 16px;
+  }
 }
 
 @media print {
@@ -3323,19 +3443,36 @@ button {
   overflow-wrap: anywhere;
 }
 
-.correction-approval-table :is(th, td):is(:nth-child(2), :nth-child(3)) {
-  white-space: nowrap;
+.attendance-review-table :is(th, td):first-child {
+  padding-left: 20px;
 }
 
-.approval-table.attendance-review-table :is(th, td):nth-child(5) {
-  width: 106px;
-  padding-inline: 6px;
+.approval-table.attendance-review-table :is(th, td):nth-last-child(-n + 3) {
+  width: 14%;
+  padding-inline: 8px;
   text-align: center;
 }
 
-.approval-table.attendance-review-table :is(th, td):last-child {
-  width: 130px;
-  white-space: nowrap;
+.attendance-review-table .status-indicator {
+  vertical-align: middle;
+}
+
+.correction-approval-table :is(th, td):first-child {
+  width: 20%;
+  text-wrap: balance;
+}
+
+.correction-approval-table :is(th, td):is(:nth-child(2), :nth-child(3)) {
+  padding-inline: 8px;
+  text-wrap: balance;
+}
+
+.remote-attendance-approval-table th:first-child {
+  width: 23%;
+}
+
+.remote-attendance-approval-table th:nth-child(2) {
+  width: 20%;
 }
 
 .attendance-correction-detail-grid {
@@ -3556,6 +3693,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   min-height: 56px;
   border-bottom: 1px solid #edf1f5;
 }
@@ -3566,9 +3704,14 @@ button {
 
 .department-details {
   display: flex;
+  min-width: 0;
   align-items: baseline;
   gap: 8px;
+  overflow-wrap: anywhere;
 }
+
+.department-details svg,
+.department-row .table-actions { flex-shrink: 0; }
 
 .department-details strong {
   color: #475569;
@@ -3774,6 +3917,10 @@ button {
   max-height: 170px;
   box-sizing: border-box;
   overflow: hidden;
+}
+
+.dashboard-attendance-panel .dashboard-empty-state.dashboard-has-content {
+  align-items: flex-start;
   text-align: left;
 }
 
@@ -4010,11 +4157,14 @@ button {
   max-height: 170px;
   box-sizing: border-box;
   overflow: hidden;
+}
+
+.dashboard-activity-panel .dashboard-empty-state.dashboard-has-content {
   align-items: flex-start;
   text-align: left;
 }
 
-.dashboard-activity-panel .dashboard-empty-state > div {
+.dashboard-activity-panel .dashboard-empty-state.dashboard-has-content > div {
   width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4062,97 +4212,11 @@ button {
   font-size: 10px;
 }
 
-.dashboard-canvas {
-  width: 100%;
-  max-width: 100%;
-  position: relative;
-  display: flex;
-  min-height: calc(100vh - 236px);
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border: 1px solid #e7ecf2;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
-}
-
-.dashboard-canvas::before,
-.dashboard-canvas::after {
-  position: absolute;
-  width: 370px;
-  height: 370px;
-  border: 1px solid rgba(13, 110, 253, 0.05);
-  border-radius: 50%;
-  content: '';
-}
-
-.dashboard-canvas::before {
-  top: -250px;
-  left: -190px;
-}
-
-.dashboard-canvas::after {
-  right: -210px;
-  bottom: -250px;
-}
-
-.canvas-grid {
-  position: absolute;
-  width: 270px;
-  height: 140px;
-  opacity: 0.32;
-  background-image: linear-gradient(#eaf1f8 1px, transparent 1px), linear-gradient(90deg, #eaf1f8 1px, transparent 1px);
-  background-size: 18px 18px;
-  mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
-}
-
-.canvas-grid-left {
-  top: 55px;
-  left: 38px;
-}
-
-.canvas-grid-right {
-  right: 38px;
-  bottom: 55px;
-}
-
-.canvas-center {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-}
-
-.canvas-icon {
-  display: grid;
-  width: 55px;
-  height: 55px;
-  margin: 0 auto 15px;
-  place-items: center;
-  border: 1px solid #dceaff;
-  border-radius: 13px;
-  background: #f0f6ff;
-  color: #468ef1;
-}
-
-.canvas-center h2 {
-  margin: 0;
-  color: #64748b;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.canvas-center p {
-  margin: 7px 0 0;
-  color: #a0adbb;
-  font-size: 11px;
-}
-
 .mobile-only {
   display: none;
 }
 
-@media (max-width: 1024px) {
+@media screen and (max-width: 1024px) {
   .header-search,
   .header-divider,
   .header-user-name,
@@ -4166,6 +4230,10 @@ button {
 
   .sidebar {
     transform: translateX(-100%);
+  }
+
+  .sidebar-nav {
+    overscroll-behavior: contain;
   }
 
   .sidebar-mobile-open {
@@ -4197,7 +4265,7 @@ button {
   }
 
   .page-columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .employee-profile-layout {
@@ -4205,11 +4273,11 @@ button {
   }
 
   .employee-profile-sections {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dashboard-home-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dashboard-activity-panel {
@@ -4251,7 +4319,24 @@ button {
 
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 1024px) and (max-height: 500px) {
+  .sidebar-brand { height: 54px; }
+  .sidebar-nav { padding-top: 10px; }
+  .sidebar-footer { padding-block: 4px; }
+}
+
+@media screen and (min-width: 540px) and (max-width: 1024px) and (max-height: 500px) {
+  .time-picker-dialog {
+    display: grid;
+    width: 500px;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+  .time-picker-dialog .time-picker-clock { grid-area: 1 / 2 / 4; margin: 0; }
+}
+
+@media screen and (max-width: 640px) {
   .app-header {
     height: 58px;
     padding: 0 16px;
@@ -4286,11 +4371,35 @@ button {
 
   .summary-grid {
     grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .summary-grid .summary-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 0;
+    padding: 10px 16px;
+  }
+
+  .summary-grid .summary-card span {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .summary-grid .summary-card strong {
+    grid-area: 1 / 2 / 3 / 3;
+    margin: 0;
+  }
+
+  .summary-grid .summary-card small {
+    color: #64748b;
   }
 
   .dashboard-welcome-panel {
-    align-items: flex-start;
-    flex-direction: column;
+    padding: 20px;
+    overflow-wrap: anywhere;
   }
 
   .dashboard-quick-actions,
@@ -4311,9 +4420,34 @@ button {
     grid-template-columns: 1fr;
   }
 
+  .employee-profile-page {
+    padding: 0;
+  }
+
   .employee-profile-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0 16px 16px;
+  }
+
+  .employee-profile-cover {
+    min-height: 96px;
+    padding-inline: 16px;
+  }
+
+  .employee-profile-tabs {
+    padding-inline: 16px;
+    gap: 20px;
+  }
+
+  .employee-profile-sections {
+    padding: 16px;
+  }
+
+  .employee-profile-section-heading {
     flex-wrap: wrap;
-    padding-bottom: 16px;
+    gap: 4px 12px;
   }
 
   .employee-profile-edit-button {
@@ -4327,9 +4461,9 @@ button {
     margin-left: 0;
   }
 
-  .employee-profile-edit-actions button {
-    flex: 1;
-    justify-content: center;
+  .employee-profile-edit-actions :is(.primary-button, .outline-button) {
+    width: auto;
+    flex: 1 1 auto;
   }
 
   .employee-profile-status {
@@ -4338,11 +4472,27 @@ button {
   }
 
   .employee-profile-detail-list > div {
-    grid-template-columns: 45% 55%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    padding: 10px 14px;
+  }
+
+  .employee-profile-detail-list > div > :is(span, strong) {
+    padding: 0;
+    background: transparent;
+  }
+
+  .employee-profile-detail-list > div > strong {
+    font-size: 14px;
+  }
+
+  .employee-profile-inline-input {
+    width: 100%;
+    margin: 3px 0 0;
   }
 
   .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .attendance-clock-panel,
@@ -4356,20 +4506,6 @@ button {
 
   .attendance-clock-actions button {
     flex: 1;
-  }
-
-  .attendance-report-heading {
-    grid-template-columns: 1fr;
-    justify-items: start;
-  }
-
-  .attendance-report-title-block {
-    text-align: left;
-  }
-
-  .attendance-report-heading .attendance-report-print-button {
-    width: 100%;
-    justify-self: stretch;
   }
 
   .attendance-report-controls {
@@ -4404,16 +4540,9 @@ button {
     grid-column: auto;
   }
 
-  .attendance-correction-form-panel .form-actions {
-    flex-direction: column;
-  }
-
-  .attendance-correction-form-panel .form-actions button {
-    width: 100%;
-  }
-
   .content-panel-header {
     flex-direction: column;
+    gap: 10px;
   }
 
   .attachment-list-item {
@@ -4440,28 +4569,7 @@ button {
   }
 
   .page-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 17px;
     margin-bottom: 21px;
-  }
-
-  .page-heading h1 {
-    font-size: 25px;
-  }
-
-  .heading-actions {
-    width: 100%;
-  }
-
-  .outline-button,
-  .primary-button {
-    flex: 1;
-    justify-content: center;
-  }
-
-  .dashboard-canvas {
-    min-height: calc(100vh - 285px);
   }
 
 }
@@ -4471,8 +4579,17 @@ button {
     container: records / inline-size;
   }
 
-  @container records (max-width: 939px) {
-    .data-table, .data-table tbody, .data-table tr {
+  @container records (940px <= width < 1120px) {
+    .data-table :is(th, td) { padding-inline: 8px; }
+    .data-table td { white-space: normal; overflow-wrap: anywhere; }
+    .data-table .status-indicator { white-space: nowrap; }
+    .data-table .leave-history-reason { white-space: normal; }
+    .employee-directory-table th:last-child { text-align: center; }
+    .employee-directory-table .table-actions { justify-content: center; }
+  }
+
+  @container records (width < 940px) {
+    .table-wrapper .data-table, .data-table tbody, .data-table tr {
       display: block;
       min-width: 0;
       width: 100%;
@@ -4488,6 +4605,7 @@ button {
 
     .data-table tbody {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 12px;
       padding: 12px;
       background: #f7f9fc;
@@ -4526,6 +4644,41 @@ button {
       line-height: 1.55;
     }
 
+    .data-table .leave-history-reason {
+      max-width: none;
+      white-space: normal;
+    }
+
+    .permission-table td:first-child > strong {
+      display: block;
+    }
+
+    .permission-table td:first-child > strong svg {
+      display: inline;
+      margin-right: 4px;
+    }
+
+    .permission-summary-list {
+      gap: 10px;
+    }
+
+    .permission-summary-list span {
+      font-size: 13px;
+    }
+
+    @container records (width < 560px) {
+      .table-wrapper .permission-table tbody tr td:has(.permission-summary-list) {
+        padding-left: 0;
+      }
+
+      .permission-table td:has(.permission-summary-list)::before {
+        float: none;
+        display: block;
+        width: 100%;
+        margin: 0 0 6px;
+      }
+    }
+
     .data-table td::after {
       display: block;
       clear: both;
@@ -4556,9 +4709,10 @@ button {
     .data-table .approval-button {
       flex: 1 1 auto;
       min-width: 0;
-      min-height: 42px;
+      width: 100%;
+      min-height: 44px;
       padding: 0 6px;
-      font-size: 11px;
+      font-size: 13px;
     }
 
     .data-table .table-action {
@@ -4566,30 +4720,100 @@ button {
       align-items: center;
       justify-content: center;
       min-width: 44px;
-      min-height: 42px;
+      min-height: 44px;
       background: #f3f7fd;
     }
   }
 }
 
 @media screen and (max-width: 1024px) {
+  html { scroll-padding-top: 72px; }
   .app-shell { overflow-x: clip; }
   .app-main { transition: none; }
   .sidebar:not(.sidebar-mobile-open) { visibility: hidden; }
-  body:has(.sidebar-mobile-open, .modal-overlay, .time-picker-overlay, .notification-panel-open) {
+  body:has(.sidebar-mobile-open, .modal-overlay:not(dialog), dialog.modal-overlay[open], .time-picker-overlay, .notification-panel-open) {
     overflow: hidden;
   }
   .sidebar-submenu-link, .sidebar-link { min-height: 44px; font-size: 13px; }
+  .header-icon-button, .header-user, .modal-close, .sidebar-close, .password-icon-button,
+  .department-row .table-action, .data-table .table-action {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .primary-button, .outline-button, .time-picker-trigger, .danger-button, .approval-button,
+  .account-menu-item, .password-action-button, .permission-checkbox, .employee-profile-tabs button,
+  .employee-profile-edit-actions :is(.primary-button, .outline-button), .employee-profile-save-actions button, .attachment-action {
+    min-height: 44px;
+    justify-content: center;
+    font-size: 13px;
+  }
+  .permission-checkbox, .account-menu-item { justify-content: flex-start; }
+  .permission-fixed-page { min-height: 36px; font-size: 13px; }
+  .permission-checkbox input { width: 18px; height: 18px; }
+  .time-picker-trigger { justify-content: space-between; }
+  .password-action-button { flex: 1 1 auto; padding: 4px 8px; font-size: 12px; }
+  .app-toast-action, .notification-clear-button { min-height: 44px; }
   .form-input, .employee-profile-inline-input {
     min-width: 0;
     min-height: 44px;
     font-size: 16px;
   }
+  .form-textarea { min-height: 96px; }
+  .form-helper, .filter-result-count { font-size: 12px; }
+  .filter-result-count { margin-top: 12px; color: #60758b; }
+  .form-field, .filter-field, .report-filter-field, .modal-header > div, .app-toast > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .time-picker-period { width: 54px; }
+  .time-picker-period button, .time-picker-actions button {
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 13px;
+  }
+  .time-picker-clock { --clock-radius: 86px; width: 232px; height: 232px; }
+  .time-picker-clock-number { width: 44px; height: 44px; font-size: 14px; }
   .time-picker-dialog, .modal-card {
     max-height: calc(100dvh - 40px);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  .modal-card {
+    overflow-wrap: anywhere;
+  }
+  .modal-header p, .delete-confirmation-card p { font-size: 13px; }
+  .delete-confirmation-card { display: block; }
+  .data-table .status-indicator { font-size: 13px; }
+  .dashboard-welcome-panel, .dashboard-empty-state { overflow-wrap: anywhere; }
+  .dashboard-panel-heading p, .dashboard-quick-action small, .dashboard-empty-state small {
+    font-size: 12px;
+    color: #60758b;
+  }
+  .dashboard-empty-state strong, .dashboard-quick-action strong { font-size: 14px; }
+  .dashboard-text-button {
+    min-height: 44px;
+    margin-block: 0;
+    text-align: left;
+    font-size: 13px;
+  }
+  .dashboard-approval-panel .dashboard-text-button {
+    margin: 0;
+    justify-content: space-between;
+  }
+  .dashboard-approval-panel .dashboard-text-button svg { flex-shrink: 0; }
+  .dashboard-approval-panel .dashboard-has-content { padding-block: 8px; gap: 0; }
+  .dashboard-announcement-panel .dashboard-has-content { text-align: left; }
+  .dashboard-announcement-panel button[type="button"] { min-height: 44px; font-size: 13px; }
+  .dashboard-attendance-panel .dashboard-empty-state, .dashboard-activity-panel .dashboard-empty-state {
+    height: auto;
+    min-height: 96px;
+    max-height: none;
+  }
+  .dashboard-activity-panel .dashboard-empty-state.dashboard-has-content > div {
+    white-space: normal;
+  }
+  .dashboard-activity-panel small { display: block; }
+  .dashboard-activity-panel .dashboard-has-content { gap: 14px; }
 }
 
 @media screen and (max-width: 640px) {
@@ -4599,24 +4823,25 @@ button {
     width: calc(100vw - 24px);
   }
   .app-header { gap: 6px; padding-inline: 8px; }
-  .header-icon-button, .header-user, .modal-close, .sidebar-close {
-    min-width: 40px;
-    min-height: 42px;
-  }
   .breadcrumb strong { white-space: normal; line-height: 1.25; overflow-wrap: anywhere; }
   .page-heading h1 { font-size: clamp(21px, 6vw, 25px); }
-  .page-heading p, .content-panel-header p, .form-field span, .filter-field span { font-size: 13px; }
-  .primary-button, .outline-button, .time-picker-trigger, .filter-button, .danger-button {
-    min-height: 44px;
-    flex: 1 1 auto;
+  .page-heading p, .content-panel-header p, .form-field span, .filter-field span {
     font-size: 13px;
+    color: #60758b;
+  }
+  .primary-button, .outline-button, .danger-button {
+    flex: 1 1 auto;
+    height: auto;
+    padding-block: 8px;
   }
   .filter-bar .filter-button, .heading-actions > button { width: 100%; }
   .report-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .report-summary-grid .summary-card { min-width: 0; padding: 12px; overflow-wrap: anywhere; }
   .report-summary-grid .summary-card:nth-child(3) strong { white-space: normal; }
-  .leave-approval-tabs, .payroll-approval-tabs { gap: 12px; padding-inline: 12px; }
-  .leave-approval-tab, .payroll-approval-tab { flex: 1; justify-content: center; }
+  .report-filter-actions button { padding-inline: 6px; }
+  .leave-approval-tabs, .payroll-approval-tabs { gap: 8px; padding-inline: 10px; }
+  .leave-approval-tab, .payroll-approval-tab { flex: 1; min-width: 0; gap: 4px; justify-content: center; font-size: 12px; }
+  .leave-approval-count, .payroll-approval-count { flex-shrink: 0; }
   .modal-overlay { padding: 10px; }
   .permission-department { flex-direction: column; align-items: stretch; gap: 6px; }
   .attendance-correction-form-panel .form-actions {
@@ -4629,12 +4854,30 @@ button {
     min-width: 0;
     padding-inline: 8px;
   }
-  .modal-actions, .form-actions, .department-row { flex-wrap: wrap; }
-  .department-details { min-width: 0; overflow-wrap: anywhere; }
-  .modal-card { overflow-wrap: anywhere; }
+  .modal-actions, .form-actions { flex-wrap: wrap; }
+  .department-list { padding-inline: 12px; }
+  .department-row { padding-block: 10px; }
+  .department-details {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 6px;
+  }
+  .department-details span { grid-column: 2; font-size: 12px; }
+  .department-details strong { font-size: 13px; }
+  .department-row .table-actions { gap: 4px; }
+  .department-row .table-action { background: #f3f7fd; }
   .leave-detail-grid, .reimbursement-detail-grid, .attendance-correction-detail-grid,
   .remote-attendance-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .modal-card .approval-button { min-height: 44px; }
+  .modal-actions .approval-button { flex: 1 1 auto; }
+  .modal-card .modal-actions:has(.approval-button + .approval-button) .outline-button { flex-basis: 100%; }
+  .modal-card .modal-actions > button { height: auto; }
+  .delete-confirmation-card .modal-actions { flex-direction: column; }
+  .modal-form .form-actions > button { min-width: 0; }
+}
+
+@media screen and (max-width: 380px) {
+  .dashboard-announcement-panel form { flex-direction: column; align-items: stretch; }
+  .modal-form .form-actions > button { flex-basis: 100%; }
 }
 
 .loading-state,
@@ -4689,12 +4932,6 @@ button {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
-}
-
-.filter-result-count {
-  margin: -4px 20px 14px;
-  color: #8191a2;
-  font-size: 11px;
 }
 
 .skip-link {

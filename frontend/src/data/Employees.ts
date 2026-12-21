@@ -10,6 +10,11 @@ export type Department = {
   permissions?: string[]
 }
 
+export type EmployeeOption = Pick<Employee, 'id' | 'name' | 'departmentId'>
+export type DepartmentOption = Pick<Department, 'id' | 'name' | 'code' | 'permissions'> & {
+  canManageMembers?: boolean
+}
+
 export function accessStatus(employee: Employee) {
   const today = malaysiaToday()
   if (employee.disabled || (employee.endDate && employee.endDate < today)) return 'access-revoked'

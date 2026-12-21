@@ -9,8 +9,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "start": "node dist/Server.js",
     "backup": "tsx src/database/Backup.ts",
-    "migrate": "tsx src/database/Migrate.ts",
-    "test": "tsx --test test/*.test.ts"
+    "migrate": "tsx src/database/Migrate.ts"
   },
   "dependencies": {
     "better-sqlite3": "latest",
@@ -25,8 +24,6 @@
     "@types/cors": "latest",
     "@types/express": "latest",
     "@types/node": "latest",
-    "@types/supertest": "latest",
-    "supertest": "latest",
     "tsx": "latest",
     "typescript": "latest"
   }

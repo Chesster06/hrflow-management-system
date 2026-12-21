@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { DashboardHeader } from './components/layout/DashboardHeader'
 import { Sidebar } from './components/layout/Sidebar'
-import { departmentPermissionPages } from './config/DepartmentPermissionCategories'
+import { fixedSidebarPages } from './config/DepartmentPermissionCategories'
 import { pageDefinitions, pageFromPath, pagePath } from './config/PageDefinitions'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { LoginPage } from './pages/LoginPage'
@@ -12,15 +12,11 @@ import { api, setActiveEmployee, type Session } from './api/Api'
 import type { Employee } from './types/EmployeeTypes'
 
 const SESSION_IDLE_TIMEOUT_MS = 5 * 60 * 1000
+const SESSION_REVALIDATE_INTERVAL_MS = 10 * 1000
 
 function permittedPages(employee: Employee) {
-  const controlledPages = new Set<PageKey>(departmentPermissionPages)
-  return (Object.keys(pageDefinitions) as PageKey[]).filter(page => {
-    if (employee.role === 'admin') return true
-    if (pageDefinitions[page].eyebrow === 'MANAGEMENT') return false
-    if (controlledPages.has(page)) return employee.permissions?.includes(page) ?? false
-    return true
-  })
+  return (Object.keys(pageDefinitions) as PageKey[]).filter(page =>
+    employee.role === 'admin' || fixedSidebarPages.includes(page) || employee.permissions?.includes(page))
 }
 
 function App() {
@@ -32,6 +28,7 @@ function App() {
     if (window.location.pathname !== destination) {
       if (replace) window.history.replaceState(null, '', destination)
       else window.history.pushState(null, '', destination)
+      if (window.matchMedia('(max-width: 1024px)').matches) window.scrollTo(0, 0)
     }
     setPath(destination)
     setPendingPage(null)
@@ -111,12 +108,14 @@ function App() {
         checking = false
       }
     }
-    const timer = window.setInterval(revalidate, 60_000)
+    const timer = window.setInterval(revalidate, SESSION_REVALIDATE_INTERVAL_MS)
     window.addEventListener('focus', revalidate)
+    document.addEventListener('visibilitychange', revalidate)
     return () => {
       active = false
       window.clearInterval(timer)
       window.removeEventListener('focus', revalidate)
+      document.removeEventListener('visibilitychange', revalidate)
     }
   }, [employeeId])
 

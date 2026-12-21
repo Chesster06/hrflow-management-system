@@ -14,16 +14,19 @@ const workflows = [
   {
     path: '/requests/leave', table: 'leave_requests', permission: 'leave-approval',
     module: 'Leave', prefix: 'LV', submit: submitLeave, parent: 'leave_id',
+    revokeSubject: 'leave',
     fields: 'r.leave_type AS leaveType, r.start_date AS startDate, r.end_date AS endDate, r.days, r.reason',
   },
   {
     path: '/requests/reimbursement', table: 'reimbursement_claims', permission: 'reimbursement-approval',
     module: 'Reimbursement', prefix: 'CLM', submit: submitReimbursement, parent: 'claim_id',
+    revokeSubject: 'reimbursement claims',
     fields: 'r.claim_type AS claimType, r.expense_date AS expenseDate, r.amount_sen AS amountSen, r.description',
   },
   {
     path: '/requests/overtime', table: 'overtime_requests', permission: 'ot-approval',
     module: 'Overtime', prefix: 'OT', submit: submitOvertime, parent: null,
+    revokeSubject: 'overtime requests',
     fields: 'r.work_date AS workDate, r.start_time AS startTime, r.end_time AS endTime, r.minutes, r.reason',
   },
 ] as const
@@ -89,23 +92,23 @@ for (const workflow of workflows) {
     }).immediate()
     response.json(result)
   })
-  if (table === 'reimbursement_claims') {
-    router.post(`${path}/:id/revoke`, (request, response) => {
-      const actor = actorOf(request)
-      requirePermission(actor, permission)
-      const { id } = request.params
-      const result = database.transaction(() => {
-        const update = database.prepare(`
-          UPDATE reimbursement_claims SET status = 'rejected', reviewer_id = ?, decided_at = ?
-          WHERE id = ? AND status = 'approved'
-        `).run(actor.id, new Date().toISOString(), id)
-        if (!update.changes) throw new ApiError(409, 'Only approved reimbursement claims can be revoked.')
-        audit(request, 'Revoked reimbursement approval', workflow.module, id)
-        return byId(id)
-      }).immediate()
-      response.json(result)
-    })
-  }
+
+  router.post(`${path}/:id/revoke` as const, (request, response) => {
+    const actor = actorOf(request)
+    requirePermission(actor, permission)
+    const { id } = request.params
+    const result = database.transaction(() => {
+      const update = database.prepare(`
+        UPDATE ${table} SET status = 'rejected', reviewer_id = ?, decided_at = ?
+        WHERE id = ? AND status = 'approved'
+      `).run(actor.id, new Date().toISOString(), id)
+      if (!update.changes) throw new ApiError(409, `Only approved ${workflow.revokeSubject} can be revoked.`)
+      audit(request, `Revoked ${workflow.module.toLowerCase()} approval`, workflow.module, id)
+      return byId(id)
+    }).immediate()
+    response.json(result)
+  })
+
   if (table === 'leave_requests') {
     router.post('/requests/leave/:id/cancel', (request, response) => {
       const actor = actorOf(request)
@@ -125,23 +128,8 @@ for (const workflow of workflows) {
       }).immediate()
       response.json({ cancelled: result })
     })
-
-    router.post('/requests/leave/:id/revoke', (request, response) => {
-      const actor = actorOf(request)
-      requirePermission(actor, permission)
-      const { id } = request.params
-      const result = database.transaction(() => {
-        const update = database.prepare(`
-          UPDATE leave_requests SET status = 'rejected', reviewer_id = ?, decided_at = ?
-          WHERE id = ? AND status = 'approved'
-        `).run(actor.id, new Date().toISOString(), id)
-        if (!update.changes) throw new ApiError(409, 'Only approved leave can be revoked.')
-        audit(request, 'Revoked leave approval', workflow.module, id)
-        return byId(id)
-      }).immediate()
-      response.json(result)
-    })
   }
+
   if (table === 'overtime_requests') {
     router.post('/requests/overtime/:id/cancel', (request, response) => {
       const actor = actorOf(request)

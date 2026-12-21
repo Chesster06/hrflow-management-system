@@ -102,10 +102,10 @@ export function OTAllowancePage() {
             </div>
             <div className="reimbursement-detail-grid">
               <div><span>Employee</span><strong>{selectedRequest.employee}</strong></div>
+              <div><span>Status</span><StatusIndicator status={selectedRequest.status} /></div>
               <div><span>OT date</span><strong>{formatRequestDate(selectedRequest.workDate)}</strong></div>
               <div><span>OT hours</span><strong>{formatHours(selectedRequest.minutes)} ({selectedRequest.startTime} – {selectedRequest.endTime})</strong></div>
               <div className="claim-description"><span>Remark</span><strong>{selectedRequest.reason}</strong></div>
-              <div><span>Status</span><StatusIndicator status={selectedRequest.status} /></div>
             </div>
             <div className="modal-actions reimbursement-detail-actions">
               {selectedRequest.status === 'pending' && (

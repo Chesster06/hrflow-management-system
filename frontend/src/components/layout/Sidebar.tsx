@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { pagePath } from '../../config/PageDefinitions'
-import { ChevronRight, CircleHelp, Settings, X, type LucideIcon } from 'lucide-react'
-import { mainMenuItems } from '../../config/NavigationMenu'
+import { ChevronRight, X } from 'lucide-react'
+import { footerMenuItems, mainMenuItems } from '../../config/NavigationMenu'
 import type { NavigationItem } from '../../types/NavigationTypes'
 import type { PageKey } from '../../types/PageTypes'
 import { BrandLogo } from './BrandLogo'
@@ -127,15 +127,17 @@ function SidebarMenuGroup({ items, collapsed, expandedItem, onToggle, activePage
 
 export function Sidebar({ allowedPages, collapsed, mobileOpen, onClose, activePage, onNavigate }: SidebarProps) {
   const [expandedMenuLabel, setExpandedMenuLabel] = useState<string | null>(null)
-  useEffect(() => {
+  const navRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
     const group = mainMenuItems.find(item => item.children?.some(child => child.pageKey === activePage))
     setExpandedMenuLabel(group?.label ?? null)
   }, [activePage])
-  const footerMenuItems: Array<{ label: string; icon: LucideIcon; pageKey: PageKey }> = [
-    { label: 'Settings', icon: Settings, pageKey: 'settings' },
-    { label: 'Help and Support', icon: CircleHelp, pageKey: 'help-and-support' },
-  ]
-
+  useLayoutEffect(() => {
+    if (!mobileOpen || !expandedMenuLabel) return
+    const submenu = navRef.current?.querySelector('.sidebar-submenu')
+    const item = submenu?.querySelector('[aria-current="page"]') ?? submenu?.firstElementChild
+    item?.scrollIntoView({ block: 'nearest' })
+  }, [mobileOpen, expandedMenuLabel])
   const toggleMenu = (label: string) => {
     setExpandedMenuLabel((currentLabel) => (currentLabel === label ? null : label))
   }
@@ -154,7 +156,7 @@ export function Sidebar({ allowedPages, collapsed, mobileOpen, onClose, activePa
           </button>
         </div>
 
-        <nav className="sidebar-nav" aria-label="Primary navigation">
+        <nav ref={navRef} className="sidebar-nav" aria-label="Primary navigation">
           {sidebarSections.map((section) => (
             <Fragment key={section.label}>
               <span className="sidebar-section-label">{section.label}</span>

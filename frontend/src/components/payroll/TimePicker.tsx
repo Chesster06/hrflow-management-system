@@ -88,7 +88,6 @@ export function TimePicker({ label, value, onChange }: TimePickerProps) {
   const clockValues = selectedPart === 'hour' ? hourValues : minuteValues
   const selectedClockValue = selectedPart === 'hour' ? draft.hour : draft.minute
   const clockAngle = getClockAngle(selectedPart, draft)
-  const clockRadius = selectedPart === 'hour' ? 67 : 65
   const displayValue = value ? parseTimeValue(value) : undefined
 
   return (
@@ -128,8 +127,6 @@ export function TimePicker({ label, value, onChange }: TimePickerProps) {
               <div className="time-picker-center" />
               {clockValues.map((clockValue, index) => {
                 const angle = (index / clockValues.length) * 360
-                const x = Math.sin((angle * Math.PI) / 180) * clockRadius
-                const y = -Math.cos((angle * Math.PI) / 180) * clockRadius
 
                 return (
                   <button
@@ -137,7 +134,7 @@ export function TimePicker({ label, value, onChange }: TimePickerProps) {
                     key={clockValue}
                     type="button"
                     onClick={() => chooseClockValue(clockValue)}
-                    style={{ transform: `translate(-50%, -50%) translate(${x}px, ${y}px)` }}
+                    style={{ transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(calc(-1 * var(--clock-radius))) rotate(${-angle}deg)` }}
                   >
                     {selectedPart === 'hour' ? clockValue : padTimeValue(clockValue)}
                   </button>

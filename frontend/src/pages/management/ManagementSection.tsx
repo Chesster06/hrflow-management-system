@@ -3,7 +3,7 @@ import { api } from '../../api/Api'
 import { PageHeader } from '../../components/pages/PageLayout'
 import { LoadingState } from '../../components/pages/LoadingState'
 import { pageDefinitions } from '../../config/PageDefinitions'
-import type { Department } from '../../data/Employees'
+import type { Department, DepartmentOption, EmployeeOption } from '../../data/Employees'
 import type { Employee } from '../../types/EmployeeTypes'
 import type { ManagementPageKey, PageKey } from '../../types/PageTypes'
 import { AddEmployeePage } from './AddEmployeePage'
@@ -17,6 +17,7 @@ import { ManagementError } from './ManagementAction'
 type ManagementProps = {
   page: ManagementPageKey
   employee: Employee
+  allowedPages: PageKey[]
   onNavigate: (page: PageKey) => void
   onEmployeeUpdated: (employee: Employee) => void
 }
@@ -26,22 +27,28 @@ export function ManagementSection(props: ManagementProps) {
   return <Directory key={props.page} {...props} />
 }
 
-function Directory({ page, employee, onNavigate, onEmployeeUpdated }: ManagementProps) {
-  const [employees, setEmployees] = useState<Employee[] | null>(null)
+type DirectoryOptions = { people: EmployeeOption[]; departments: DepartmentOption[] }
+
+function Directory({ page, employee, allowedPages, onNavigate, onEmployeeUpdated }: ManagementProps) {
+  const [options, setOptions] = useState<DirectoryOptions | null>(null)
+  const [employees, setEmployees] = useState<Employee[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
   const [permissions, setPermissions] = useState<string[]>([])
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const [savedMessage, setSavedMessage] = useState('')
 
   useEffect(() => {
     let cancelled = false
     setError('')
     Promise.all([
-      api<Employee[]>('/employees'),
-      api<Department[]>('/departments'),
+      api<DirectoryOptions>('/management/options/' + page),
+      page === 'all-employees' ? api<Employee[]>('/employees') : [],
+      page === 'all-departments' ? api<Department[]>('/departments') : [],
       page === 'manage-permissions' ? api<string[]>('/permissions') : [],
-    ]).then(([people, teams, pages]) => {
+    ]).then(([choices, people, teams, pages]) => {
       if (cancelled) return
+      setOptions(choices)
       setEmployees(people)
       setDepartments(teams)
       setPermissions(pages)
@@ -49,7 +56,7 @@ function Directory({ page, employee, onNavigate, onEmployeeUpdated }: Management
     return () => { cancelled = true }
   }, [page, reload])
 
-  if (!employees) {
+  if (!options) {
     return (
       <main className="page-content">
         <PageHeader {...pageDefinitions[page]} />
@@ -61,6 +68,13 @@ function Directory({ page, employee, onNavigate, onEmployeeUpdated }: Management
         ) : <LoadingState label="Loading directory…" />}
       </main>
     )
+  }
+
+  const afterCreate = (list: PageKey, message: string) => {
+    if (allowedPages.includes(list)) return onNavigate(list)
+    setSavedMessage(message)
+    setReload(value => value + 1)
+    window.scrollTo(0, 0)
   }
 
   const updateEmployee = (saved: Employee) => {
@@ -84,15 +98,22 @@ function Directory({ page, employee, onNavigate, onEmployeeUpdated }: Management
 
   switch (page) {
     case 'add-employee':
-      return <AddEmployeePage employees={employees} departments={departments} onSaved={() => onNavigate('all-employees')} />
+      return <AddEmployeePage key={reload} employees={options.people} departments={options.departments} message={savedMessage}
+        onSaved={saved => afterCreate('all-employees', saved.name + ' was added.')} />
     case 'all-employees':
-      return <AllEmployeesPage employees={employees} departments={departments} onAddEmployee={() => onNavigate('add-employee')} onSaved={updateEmployee} onDeleted={deleteEmployee} />
+      return <AllEmployeesPage employees={employees} departments={options.departments} viewer={employee}
+        onAddEmployee={allowedPages.includes('add-employee') ? () => onNavigate('add-employee') : undefined}
+        onSaved={updateEmployee} onDeleted={deleteEmployee} />
     case 'create-department':
-      return <CreateDepartmentPage employees={employees} onSaved={() => onNavigate('all-departments')} />
+      return <CreateDepartmentPage key={reload} employees={options.people} message={savedMessage}
+        onSaved={saved => afterCreate('all-departments', saved.name + ' was created.')} />
     case 'all-departments':
-      return <AllDepartmentsPage employees={employees} departments={departments} onSaved={saveDepartment}
+      return <AllDepartmentsPage employees={options.people} departments={departments} onSaved={saveDepartment}
+        canCreate={allowedPages.includes('create-department')}
         onDeleted={id => setDepartments(departments.filter(item => item.id !== id))} />
     case 'manage-permissions':
-      return <ManagePermissionsPage employees={employees} departments={departments} pages={permissions} />
+      return <ManagePermissionsPage employees={options.people} departments={options.departments} pages={permissions}
+        onSaved={saved => setOptions({ ...options, departments: options.departments.map(team => team.id === saved.id ? saved : team) })}
+        readOnlyDepartmentId={employee.role === 'admin' ? undefined : employee.departmentId} />
   }
 }

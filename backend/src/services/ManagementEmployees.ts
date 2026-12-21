@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { database } from '../database/Database.js'
-import { ApiError } from './Access.js'
-import { accessAllowed, grantablePages, hashPassword, passwordSchema, readEmployee } from './Accounts.js'
+import { ApiError, type Actor } from './Access.js'
+import { accessAllowed, grantablePages, hashPassword, managementPages, passwordSchema, readEmployee } from './Accounts.js'
 
 const employeeId = z.string().trim().regex(/^[a-zA-Z0-9_-]{1,32}$/, 'Use up to 32 letters, digits, underscores or hyphens.')
 const text = z.string().trim().min(1).max(120)
@@ -75,7 +75,26 @@ export async function prepareEmployee(body: unknown) {
   return { ...employee, passwordHash: await hashPassword(password) }
 }
 
-export function createEmployee(employee: Awaited<ReturnType<typeof prepareEmployee>>) {
+// Creating an account, moving it or resetting its password must not confer extra access.
+export function canManageMembers(actor: Actor, departmentId: string) {
+  return actor.role === 'admin' || readDepartmentPermissions(departmentId).every(page => actor.permissions.includes(page))
+}
+
+function requireMemberAccess(actor: Actor, employee: ReturnType<typeof readEmployee>) {
+  if (actor.role !== 'admin' && (employee.role === 'admin' || employee.id === actor.id ||
+      !canManageMembers(actor, employee.departmentId))) {
+    throw new ApiError(403, 'Only an administrator can manage this account.')
+  }
+}
+
+function requireAssignmentAccess(actor: Actor, departmentId: string) {
+  if (!canManageMembers(actor, departmentId)) {
+    throw new ApiError(403, 'Only an administrator can assign employees to a department with additional access.')
+  }
+}
+
+export function createEmployee(actor: Actor, employee: Awaited<ReturnType<typeof prepareEmployee>>) {
+  requireAssignmentAccess(actor, employee.departmentId)
   validateAssignment(employee)
   if (database.prepare('SELECT 1 FROM employees WHERE id=? OR email=?').get(employee.id, employee.email)) {
     throw new ApiError(409, 'That employee ID or work email is already in use.')
@@ -89,10 +108,12 @@ export function createEmployee(employee: Awaited<ReturnType<typeof prepareEmploy
   return readEmployee(employee.id)
 }
 
-export function updateEmployee(id: string, body: unknown) {
+export function updateEmployee(actor: Actor, id: string, body: unknown) {
   const fields = changes.parse(body)
   if (!Object.keys(fields).length) throw new ApiError(400, 'Enter employee details to update.')
   const current = readEmployee(id)
+  requireMemberAccess(actor, current)
+  if (fields.departmentId) requireAssignmentAccess(actor, fields.departmentId)
   const employee = { ...current, ...fields }
   validateAssignment(employee)
   const allowed = accessAllowed({
@@ -114,8 +135,9 @@ export function updateEmployee(id: string, body: unknown) {
   return readEmployee(id)
 }
 
-export function deleteEmployee(id: string) {
+export function deleteEmployee(actor: Actor, id: string) {
   const employee = readEmployee(id)
+  requireMemberAccess(actor, employee)
   if (employee.role === 'admin') {
     throw new ApiError(409, 'The administrator account cannot be deleted.')
   }
@@ -144,8 +166,10 @@ function revokeSessions(id: string) {
   database.prepare('DELETE FROM sessions WHERE employee_id=?').run(id)
 }
 
-export function resetPassword(id: string, passwordHash: string) {
-  if (readEmployee(id).role === 'admin') {
+export function resetPassword(actor: Actor, id: string, passwordHash: string) {
+  const employee = readEmployee(id)
+  requireMemberAccess(actor, employee)
+  if (employee.role === 'admin') {
     throw new ApiError(409, 'Use Settings to change your administrator password.')
   }
   database.prepare('UPDATE employees SET password_hash=?, updated_at=CURRENT_TIMESTAMP WHERE id=?').run(passwordHash, id)
@@ -168,9 +192,15 @@ export function readDepartment(departmentId: string) {
   return { ...department, permissions: readDepartmentPermissions(departmentId) }
 }
 
-export function replaceDepartmentPermissions(departmentId: string, body: unknown) {
+export function replaceDepartmentPermissions(actor: Actor, departmentId: string, body: unknown) {
   const { permissions } = permissionFields.parse(body)
-  readDepartment(departmentId)
+  const current = readDepartment(departmentId)
+  if (actor.role !== 'admin') {
+    if (departmentId === actor.departmentId) throw new ApiError(403, 'Only an administrator can change your own department permissions.')
+    if (managementPages.some(page => permissions.includes(page) !== current.permissions.includes(page))) {
+      throw new ApiError(403, 'Only an administrator can change Management permissions.')
+    }
+  }
   if (new Set(permissions).size !== permissions.length) throw new ApiError(400, 'Select each page only once.')
   database.prepare('DELETE FROM department_permissions WHERE department_id=?').run(departmentId)
   const grant = database.prepare('INSERT INTO department_permissions(department_id, page) VALUES (?,?)')

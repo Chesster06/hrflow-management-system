@@ -155,7 +155,7 @@ export const pageDefinitions: Record<PageKey, PageDefinition> = {
   payslip: {
     eyebrow: 'PAYROLL',
     title: 'Payslip',
-    description: 'View and download employee payslips by pay period.',
+    description: 'View and download your payslips by pay period.',
   },
   'assign-payslip': {
     eyebrow: 'PAYROLL',
@@ -174,13 +174,13 @@ export const pageDefinitions: Record<PageKey, PageDefinition> = {
   },
   'ot-allowance': {
     eyebrow: 'PAYROLL',
-    title: 'OT Allowance',
+    title: 'OT Appeal',
     description: 'Submit your own overtime claims and review your history.',
   },
   'ot-approval': {
     eyebrow: 'PAYROLL',
     title: 'OT Approval',
-    description: 'Review and approve overtime allowance requests.',
+    description: 'Review and approve overtime requests.',
   },
   'reimbursement-approval': {
     eyebrow: 'PAYROLL',

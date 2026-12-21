@@ -103,7 +103,7 @@
   right: 0;
   bottom: calc(100% + 7px);
   width: 280px;
-  max-width: calc(100vw - 48px);
+  max-width: 100%;
   padding: 6px 8px;
   border: 1px solid #2f3c49;
   border-radius: 2px;
@@ -243,8 +243,14 @@
   font-size: 12px;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 1024px) {
   .login-field .form-input {
+    min-height: 44px;
     font-size: 16px;
   }
+
+  .login-help-icon { width: 44px; }
+  .login-field .form-input:not(:last-child) { padding-right: 52px; }
+  .login-remember, .login-help, .login-back { min-height: 44px; }
+  .login-remember input { width: 18px; height: 18px; }
 }

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { actorOf, requirePermission } from '../services/Access.js'
 import { attendanceReport } from '../services/AttendanceReport.js'
 import {
-  attendanceHistory, decideRequest, getRequests, recordClockEvent, submitCorrection, submitRemote,
+  attendanceHistory, cancelRemote, decideRequest, getRequests, recordClockEvent, submitCorrection, submitRemote,
   type Queue,
 } from '../services/AttendanceService.js'
 
@@ -45,6 +45,10 @@ router.post('/attendance/corrections', (request, response) => {
 
 router.post('/attendance/remote', (request, response) => {
   response.status(201).json(submitRemote(request, remote.parse(request.body)))
+})
+
+router.post('/attendance/remote/:id/cancel', (request, response) => {
+  response.json(cancelRemote(request, request.params.id))
 })
 
 function registerReviewRoutes(queue: Queue, permission: string) {

@@ -30,7 +30,7 @@ export function HelpAndSupportPage() {
             aria-label="Search help center"
             value={searchTerm}
             onChange={(event) => updateSearch(event.target.value)}
-            placeholder="Search by topic, page or question"
+            placeholder="Search topics or questions"
           />
           {searchTerm ? (
             <button className="help-search-clear" type="button" aria-label="Clear help search" onClick={() => updateSearch('')}>×</button>

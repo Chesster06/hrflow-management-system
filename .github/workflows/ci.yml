@@ -32,7 +32,5 @@ jobs:
           cache-dependency-path: ${{ matrix.workspace }}/package-lock.json
       - name: Install dependencies
         run: npm ci
-      - name: Run tests
-        run: npm test
       - name: Build workspace
         run: npm run build

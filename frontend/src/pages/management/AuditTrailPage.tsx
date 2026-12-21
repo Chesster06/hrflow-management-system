@@ -106,7 +106,7 @@ export function AuditTrailPage() {
         <form className="filter-bar" onSubmit={filter}>
           <label className="filter-field">
             <span>Search activity</span>
-            <input name="search" className="form-input" placeholder="Search by user, target or action" maxLength={160} />
+            <input name="search" className="form-input" placeholder="User, target or action" maxLength={160} />
           </label>
           <label className="filter-field">
             <span>Module</span>

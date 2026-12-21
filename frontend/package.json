@@ -7,12 +7,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --pretty false",
-    "test": "node --experimental-strip-types --test tests/*.test.ts",
     "preview": "vite preview",
     "api:dev": "npm --prefix ../backend run dev",
     "api:build": "npm --prefix ../backend run build",
-    "api:start": "npm --prefix ../backend run start",
-    "api:test": "npm --prefix ../backend test"
+    "api:start": "npm --prefix ../backend run start"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",

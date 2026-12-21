@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { Router, type Request } from 'express'
 import { z } from 'zod'
 import { database } from '../database/Database.js'
-import { actorOf, ApiError, audit } from '../services/Access.js'
-import { grantablePages, hashPassword, passwordSchema, readEmployee } from '../services/Accounts.js'
+import { actorOf, ApiError, audit, can, requirePermission } from '../services/Access.js'
+import { grantablePages, hashPassword, passwordSchema, readEmployee, standardPages } from '../services/Accounts.js'
 import {
-  createEmployee, deleteEmployee, prepareEmployee, readDepartmentPermissions,
+  canManageMembers, createEmployee, deleteEmployee, prepareEmployee, readDepartmentPermissions,
   replaceDepartmentPermissions, resetPassword, updateEmployee, updateProfile,
 } from '../services/ManagementEmployees.js'
 
@@ -28,9 +28,23 @@ router.patch('/profile', (request, response) => {
   response.json(change(request, 'Updated personal details', id, () => updateProfile(id, request.body), 'Profile'))
 })
 
-router.use(['/employees', '/departments', '/permissions', '/audit-log'], (request, _response, next) => {
-  if (actorOf(request).role !== 'admin') throw new ApiError(403, 'Administrator access is required.')
-  next()
+// A form can list names for its selectors without opening the full employee directory.
+const directoryPage = z.enum(['all-employees', 'add-employee', 'all-departments', 'create-department', 'manage-permissions'])
+router.get('/management/options/:page', (request, response) => {
+  const actor = actorOf(request)
+  const page = directoryPage.parse(request.params.page)
+  requirePermission(actor, page)
+  const people = page === 'all-employees' ? [] : page === 'manage-permissions'
+    ? database.prepare("SELECT id, name, department_id AS departmentId FROM employees WHERE role='employee' ORDER BY name COLLATE NOCASE, id").all()
+    : database.prepare('SELECT id, name FROM employees ORDER BY name COLLATE NOCASE, id').all()
+  const departments = page === 'create-department' || page === 'all-departments' ? [] :
+    database.prepare('SELECT id, name, code FROM departments ORDER BY name COLLATE NOCASE').all() as { id: string }[]
+  response.json({
+    people,
+    departments: departments.map(department => page === 'manage-permissions'
+      ? { ...department, permissions: readDepartmentPermissions(department.id) }
+      : { ...department, canManageMembers: canManageMembers(actor, department.id) }),
+  })
 })
 
 const employeeDirectoryQuery = z.strictObject({
@@ -40,6 +54,7 @@ const employeeDirectoryQuery = z.strictObject({
 })
 
 router.get('/employees', (request, response) => {
+  requirePermission(actorOf(request), 'all-employees')
   const query = employeeDirectoryQuery.parse(request.query)
   const filters = ['1=1']
   const params: Record<string, string> = {}
@@ -60,38 +75,50 @@ router.get('/employees', (request, response) => {
 })
 
 router.post('/employees', async (request, response) => {
+  const actor = actorOf(request)
+  requirePermission(actor, 'add-employee')
   const employee = await prepareEmployee(request.body)
-  response.status(201).json(change(request, 'Created employee', employee.id, () => createEmployee(employee)))
+  response.status(201).json(change(request, 'Created employee', employee.id, () => createEmployee(actor, employee)))
 })
 
 router.patch('/employees/:id', (request, response) => {
+  const actor = actorOf(request)
+  requirePermission(actor, 'all-employees')
   const { id } = request.params
   const action = request.body?.disabled === true ? 'Disabled employee'
     : request.body?.disabled === false ? 'Enabled employee' : 'Updated employee'
-  response.json(change(request, action, id, () => updateEmployee(id, request.body)))
+  response.json(change(request, action, id, () => updateEmployee(actor, id, request.body)))
 })
 
 router.delete('/employees/:id', (request, response) => {
+  const actor = actorOf(request)
+  requirePermission(actor, 'all-employees')
   const { id } = request.params
-  change(request, 'Deleted employee', id, () => deleteEmployee(id))
+  change(request, 'Deleted employee', id, () => deleteEmployee(actor, id))
   response.sendStatus(204)
 })
 
 router.post('/employees/:id/reset-password', async (request, response) => {
+  const actor = actorOf(request)
+  requirePermission(actor, 'all-employees')
   const { id } = request.params
   const { password } = z.strictObject({ password: passwordSchema }).parse(request.body)
   const passwordHash = await hashPassword(password)
-  change(request, 'Reset employee password', id, () => resetPassword(id, passwordHash))
+  change(request, 'Reset employee password', id, () => resetPassword(actor, id, passwordHash))
   response.sendStatus(204)
 })
 
-router.get('/permissions', (_request, response) => {
-  response.json(grantablePages)
+router.get('/permissions', (request, response) => {
+  const actor = actorOf(request)
+  requirePermission(actor, 'manage-permissions')
+  response.json(actor.role === 'admin' ? grantablePages : standardPages)
 })
 
 router.put('/departments/:id/permissions', (request, response) => {
+  const actor = actorOf(request)
+  requirePermission(actor, 'manage-permissions')
   const { id } = request.params
-  response.json(change(request, 'Replaced department permissions', id, () => replaceDepartmentPermissions(id, request.body)))
+  response.json(change(request, 'Replaced department permissions', id, () => replaceDepartmentPermissions(actor, id, request.body)))
 })
 
 const departmentFields = z.strictObject({
@@ -118,15 +145,18 @@ function saveDepartment(department: Department, create: boolean) {
   return department
 }
 
-router.get('/departments', (_request, response) => {
+router.get('/departments', (request, response) => {
+  const actor = actorOf(request)
+  requirePermission(actor, 'all-departments')
   const departments = database.prepare(departmentSelect + ' ORDER BY name COLLATE NOCASE').all() as Department[]
   response.json(departments.map(department => ({
     ...department,
-    permissions: readDepartmentPermissions(department.id),
+    permissions: can(actor, 'manage-permissions') ? readDepartmentPermissions(department.id) : undefined,
   })))
 })
 
 router.post('/departments', (request, response) => {
+  requirePermission(actorOf(request), 'create-department')
   const id = randomUUID()
   const department = departmentFields.extend({
     headId: departmentFields.shape.headId.default(null),
@@ -136,6 +166,7 @@ router.post('/departments', (request, response) => {
 })
 
 router.patch('/departments/:id', (request, response) => {
+  requirePermission(actorOf(request), 'all-departments')
   const { id } = request.params
   const fields = departmentFields.partial().parse(request.body)
   if (!Object.keys(fields).length) throw new ApiError(400, 'Enter department details to update.')
@@ -147,8 +178,13 @@ router.patch('/departments/:id', (request, response) => {
 })
 
 router.delete('/departments/:id', (request, response) => {
+  const actor = actorOf(request)
+  requirePermission(actor, 'all-departments')
   const { id } = request.params
   change(request, 'Deleted department', id, () => {
+    if (actor.role !== 'admin' && readDepartmentPermissions(id).length) {
+      throw new ApiError(403, 'Ask an administrator to remove the permissions before deleting this department.')
+    }
     if (database.prepare('SELECT 1 FROM employees WHERE department_id=?').get(id)) {
       throw new ApiError(409, 'Move all employees to another department before deleting this one.')
     }
@@ -167,6 +203,7 @@ const auditQuery = z.strictObject({
 })
 
 router.get('/audit-log', (request, response) => {
+  requirePermission(actorOf(request), 'audit-trail')
   const { search, module, before, limit } = auditQuery.parse(request.query)
   const entries = database.prepare(`
     SELECT a.id, a.created_at AS createdAt, a.employee_id AS employeeId, e.name AS employeeName,

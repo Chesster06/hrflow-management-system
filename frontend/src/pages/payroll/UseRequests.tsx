@@ -8,6 +8,12 @@ import type { Decision, OvertimeRequest, OvertimeSubmission } from './RequestTyp
 type Records = { leave: LeaveRequest; reimbursement: ReimbursementClaim; overtime: OvertimeRequest }
 type Submissions = { leave: LeaveSubmission; reimbursement: ClaimSubmission; overtime: OvertimeSubmission }
 
+const revokeMessages: Record<keyof Records, string> = {
+  leave: 'Leave approval revoked. The request is now rejected.',
+  reimbursement: 'Reimbursement approval revoked. The claim is now rejected.',
+  overtime: 'OT approval revoked. The request is now rejected.',
+}
+
 export function formatRequestDate(iso: string) {
   return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', {
     day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur',
@@ -111,9 +117,7 @@ export function useRequests<K extends keyof Records>(kind: K, mode: 'history' | 
   ) : null
 
   function revokeRequest(id: string) {
-    return save(() => api<Records[K]>(`${path}/${encodeURIComponent(id)}/revoke`, 'POST'),
-      kind === 'leave' ? 'Leave approval revoked. The request is now rejected.'
-        : 'Reimbursement approval revoked. The claim is now rejected.')
+    return save(() => api<Records[K]>(`${path}/${encodeURIComponent(id)}/revoke`, 'POST'), revokeMessages[kind])
   }
 
   const revokeLeave = revokeRequest

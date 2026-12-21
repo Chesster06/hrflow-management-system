@@ -76,7 +76,7 @@ function buildPreviewDocument(options: AttendanceReportPreviewOptions): string {
       td { color: #172033; font-size: 11px; }
       .employee-id-cell { font-weight: 700; }
       .empty-report-message { padding: 24px; border: 1px solid #d1d5db; color: #667085; text-align: center; }
-      @media screen and (max-width: 760px) {
+      @media screen and (max-width: 1110px) {
         .report-page { padding: 16px; }
         .report-strip { margin-left: -16px; margin-right: -16px; }
         .report-actions { justify-content: flex-start; }
@@ -84,7 +84,7 @@ function buildPreviewDocument(options: AttendanceReportPreviewOptions): string {
         table, tbody, tr { display: block; min-width: 0; }
         thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
         tr { margin: 12px 0; border: 1px solid #dfe7f1; border-radius: 6px; }
-        td { display: grid; grid-template-columns: 42% 1fr; border: 0; font-size: 13px; }
+        td { display: grid; grid-template-columns: 42% minmax(0, 1fr); overflow-wrap: anywhere; border: 0; font-size: 13px; }
         td::before { content: attr(data-label); color: #64748b; font-weight: 600; }
       }
     </style>

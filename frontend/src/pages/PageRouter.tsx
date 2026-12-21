@@ -69,7 +69,8 @@ export function PageRouter(props: PageRouterProps) {
     case 'manage-permissions':
     case 'create-department':
     case 'audit-trail':
-      return <ManagementSection key={page} page={page} employee={employee} onNavigate={onNavigate} onEmployeeUpdated={onEmployeeUpdated} />
+      return <ManagementSection key={page} page={page} employee={employee} allowedPages={allowedPages}
+        onNavigate={onNavigate} onEmployeeUpdated={onEmployeeUpdated} />
     case 'my-attendance':
     case 'attendance-record':
     case 'remote-attendance':

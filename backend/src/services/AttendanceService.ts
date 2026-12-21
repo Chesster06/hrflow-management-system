@@ -158,6 +158,23 @@ export function submitRemote(request: Request, period: RemotePeriod) {
   }).immediate()
 }
 
+export function cancelRemote(request: Request, id: string) {
+  const actor = actorOf(request)
+  return database.transaction(() => {
+    const row = database.prepare('SELECT employee_id, status FROM remote_attendance_requests WHERE id=?').get(id) as
+      { employee_id: string; status: string } | undefined
+    if (!row) throw new ApiError(404, 'Remote attendance request not found.')
+    if (row.employee_id !== actor.id) throw new ApiError(403, 'You can only cancel your own remote attendance requests.')
+    if (row.status !== 'pending') throw new ApiError(409, 'Only pending remote attendance requests can be cancelled.')
+    const deleted = database.prepare(
+      "DELETE FROM remote_attendance_requests WHERE id=? AND employee_id=? AND status='pending'",
+    ).run(id, actor.id)
+    if (!deleted.changes) throw new ApiError(409, 'This remote attendance request is no longer pending.')
+    audit(request, 'Cancelled remote attendance request', 'Attendance', id)
+    return { cancelled: true }
+  }).immediate()
+}
+
 const queues = {
   corrections: {
     table: 'attendance_corrections',

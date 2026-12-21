@@ -59,15 +59,15 @@ router.get('/payslips', (request, response) => {
       printf('%.2f',p.gross_sen/100.0) AS gross, printf('%.2f',p.deductions_sen/100.0) AS deductions,
       printf('%.2f',(p.gross_sen-p.deductions_sen)/100.0) AS net
     FROM payslips p JOIN employees e ON e.id=p.employee_id
-    WHERE p.employee_id=? OR ? ORDER BY p.period DESC, e.name
-  `).all(actor.id, Number(actor.role === 'admin'))
+    WHERE p.employee_id=? ORDER BY p.period DESC
+  `).all(actor.id)
   response.json(slips)
 })
 
 router.get('/payslips/:id/file', (request, response) => {
   const actor = actorOf(request)
-  const file = database.prepare('SELECT period,content FROM payslips WHERE id=? AND (employee_id=? OR ?)')
-    .get(request.params.id, actor.id, Number(actor.role === 'admin')) as { period: string; content: Buffer } | undefined
+  const file = database.prepare('SELECT period,content FROM payslips WHERE id=? AND employee_id=?')
+    .get(request.params.id, actor.id) as { period: string; content: Buffer } | undefined
   if (!file) throw new ApiError(404, 'Payslip not found.')
   audit(request, 'Downloaded payslip', 'Payroll', request.params.id)
   response.attachment('payslip-' + file.period + '.pdf').type('application/pdf').send(file.content)
