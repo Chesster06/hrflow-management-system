@@ -20,12 +20,12 @@ export function LeaveRequestPage({ leaveType }: { leaveType: LeaveType }) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
-    const data = new FormData(form)
+    const formData = new FormData(form)
     const saved = await submit({
       leaveType, startDate,
-      endDate: String(data.get('endDate')),
-      reason: String(data.get('reason')).trim(),
-      attachments: selectedFiles(data, 'attachments'),
+      endDate: String(formData.get('endDate')),
+      reason: String(formData.get('reason')).trim(),
+      attachments: selectedFiles(formData, 'attachments'),
     })
     if (saved) {
       form.reset()

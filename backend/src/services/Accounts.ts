@@ -52,23 +52,24 @@ export function permissionsFor(employeeId: string) {
   `).pluck().all(employeeId) as string[]
 }
 
-export function readEmployee(id: string) {
+export function readEmployee(employeeId: string) {
   const employee = database.prepare(`
     SELECT e.id, e.name, e.email, e.phone, e.role, e.nationality, e.position, e.disabled,
-      e.department_id AS departmentId, d.name AS department, e.employment_type AS employmentType,
+      COALESCE(e.department_id,'') AS departmentId, COALESCE(d.name,'Unassigned') AS department,
+      e.employment_type AS employmentType,
       e.start_date AS startDate, e.end_date AS endDate, e.work_location AS workLocation,
       e.work_schedule AS workSchedule, COALESCE(e.manager_id,'') AS managerId,
       COALESCE(m.name,'') AS managerName, e.updated_at AS updatedAt
-    FROM employees e JOIN departments d ON d.id=e.department_id
+    FROM employees e LEFT JOIN departments d ON d.id=e.department_id
     LEFT JOIN employees m ON m.id=e.manager_id WHERE e.id=?
-  `).get(id) as {
+  `).get(employeeId) as {
     id: string; name: string; email: string; phone: string; role: 'admin' | 'employee'; nationality: string
     position: string; disabled: number; departmentId: string; department: string; employmentType: string
     startDate: string; endDate: string; workLocation: string; workSchedule: string
     managerId: string; managerName: string; updatedAt: string
   } | undefined
   if (!employee) throw new ApiError(404, 'Employee not found.')
-  return { ...employee, disabled: Boolean(employee.disabled), permissions: permissionsFor(id) }
+  return { ...employee, disabled: Boolean(employee.disabled), permissions: permissionsFor(employeeId) }
 }
 
 export function accessAllowed(account: { disabled: number; start_date: string; end_date: string }) {

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Request } from 'express'
 import { database } from '../database/Database.js'
-import { actorOf, ApiError, audit, localDate } from './Access.js'
+import { getAuthenticatedUser, ApiError, audit, localDate } from './Access.js'
 
 type EventType = 'in' | 'out'
 export type DateRange = { startDate: string; endDate: string }
@@ -49,7 +49,7 @@ export function attendanceHistory(employeeId: string, range?: DateRange) {
 }
 
 export function recordClockEvent(request: Request, eventType: EventType) {
-  const employeeId = actorOf(request).id
+  const employeeId = getAuthenticatedUser(request).id
   return database.transaction(() => {
     const previous = latestEvent(employeeId)
     if (eventType === (previous?.eventType ?? 'out')) {
@@ -62,11 +62,11 @@ export function recordClockEvent(request: Request, eventType: EventType) {
     if (previous && now.getTime() < Date.parse(previous.recordedAt)) {
       throw new ApiError(409, 'Server time is earlier than your last clock event.')
     }
-    const id = randomUUID()
+    const attendanceEventId = randomUUID()
     database.prepare(`INSERT INTO attendance_events(id, employee_id, event_type, work_date, event_time, created_at)
-      VALUES (?, ?, ?, ?, ?, ?)`).run(id, employeeId, eventType, date, time, now.toISOString())
-    audit(request, eventType === 'in' ? 'Clock in' : 'Clock out', 'Attendance', id)
-    return { id, employeeId, eventType, date, time }
+      VALUES (?, ?, ?, ?, ?, ?)`).run(attendanceEventId, employeeId, eventType, date, time, now.toISOString())
+    audit(request, eventType === 'in' ? 'Clock in' : 'Clock out', 'Attendance', attendanceEventId)
+    return { id: attendanceEventId, employeeId, eventType, date, time }
   }).immediate()
 }
 type CorrectionInput = {
@@ -82,9 +82,9 @@ type CorrectionInput = {
 type SequencedEvent = AttendanceEvent & { sequence: number }
 type CorrectionTarget = { event: SequencedEvent; date: string; time: string }
 
-function getCorrectionEvent(employeeId: string, id: string) {
+function getCorrectionEvent(employeeId: string, attendanceRecordId: string) {
   const event = database.prepare(`SELECT ${eventColumns}, sequence FROM attendance_events
-    WHERE employee_id = ? AND id = ?`).get(employeeId, id) as SequencedEvent | undefined
+    WHERE employee_id = ? AND id = ?`).get(employeeId, attendanceRecordId) as SequencedEvent | undefined
   if (!event) throw new ApiError(404, 'Attendance event not found.')
   return event
 }
@@ -109,29 +109,29 @@ function correctionTargets(employeeId: string, proposal: Omit<CorrectionInput, '
 }
 
 export function submitCorrection(request: Request, proposal: CorrectionInput) {
-  const employeeId = actorOf(request).id
+  const employeeId = getAuthenticatedUser(request).id
   return database.transaction(() => {
     const { primary, paired, targets } = correctionTargets(employeeId, proposal)
-    const ids = targets.map(target => target.event.id)
+    const attendanceRecordIds = targets.map(target => target.event.id)
     const duplicate = database.prepare(`SELECT 1 FROM attendance_corrections
       WHERE employee_id = ? AND status = 'pending'
         AND (attendance_record_id IN (?, ?) OR paired_attendance_record_id IN (?, ?)) LIMIT 1`)
-      .get(employeeId, ids[0], ids[1] ?? '', ids[0], ids[1] ?? '')
+      .get(employeeId, attendanceRecordIds[0], attendanceRecordIds[1] ?? '', attendanceRecordIds[0], attendanceRecordIds[1] ?? '')
     if (duplicate) throw new ApiError(409, 'One of these events already has a pending correction.')
-    const id = randomUUID()
-    const result = database.prepare(`INSERT INTO attendance_corrections (
+    const correctionRequestId = randomUUID()
+    const insertResult = database.prepare(`INSERT INTO attendance_corrections (
       id, employee_id, attendance_record_id, original_date, original_time, original_event_type,
       corrected_date, corrected_time, paired_attendance_record_id, paired_original_date,
       paired_original_time, paired_original_event_type, paired_corrected_date, paired_corrected_time, reason
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(attendance_record_id) WHERE status = 'pending' DO NOTHING`)
-      .run(id, employeeId, primary.id, primary.date, primary.time, primary.eventType,
+      .run(correctionRequestId, employeeId, primary.id, primary.date, primary.time, primary.eventType,
         proposal.correctedDate, proposal.correctedTime, paired?.id ?? null, paired?.date ?? null,
         paired?.time ?? null, paired?.eventType ?? null, proposal.pairedCorrectedDate ?? null,
         proposal.pairedCorrectedTime ?? null, proposal.reason)
-    if (!result.changes) throw new ApiError(409, 'This event already has a pending correction.')
-    audit(request, 'Requested correction', 'Attendance', id)
-    return getRequests('corrections', employeeId, id)[0]
+    if (!insertResult.changes) throw new ApiError(409, 'This event already has a pending correction.')
+    audit(request, 'Requested correction', 'Attendance', correctionRequestId)
+    return getRequests('corrections', employeeId, correctionRequestId)[0]
   }).immediate()
 }
 
@@ -144,33 +144,33 @@ type RemotePeriod = {
 }
 
 export function submitRemote(request: Request, period: RemotePeriod) {
-  const employeeId = actorOf(request).id
+  const employeeId = getAuthenticatedUser(request).id
   return database.transaction(() => {
-    const id = randomUUID()
-    const result = database.prepare(`INSERT INTO remote_attendance_requests
+    const remoteRequestId = randomUUID()
+    const insertResult = database.prepare(`INSERT INTO remote_attendance_requests
       (id, employee_id, start_date, start_time, end_date, end_time, remark)
       VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(employee_id, start_date, start_time, end_date, end_time) WHERE status <> 'rejected' DO NOTHING`)
-      .run(id, employeeId, period.startDate, period.startTime, period.endDate, period.endTime, period.remark)
-    if (!result.changes) throw new ApiError(409, 'A request for this period already exists.')
-    audit(request, 'Requested remote attendance', 'Attendance', id)
-    return getRequests('remote', employeeId, id)[0]
+      .run(remoteRequestId, employeeId, period.startDate, period.startTime, period.endDate, period.endTime, period.remark)
+    if (!insertResult.changes) throw new ApiError(409, 'A request for this period already exists.')
+    audit(request, 'Requested remote attendance', 'Attendance', remoteRequestId)
+    return getRequests('remote', employeeId, remoteRequestId)[0]
   }).immediate()
 }
 
-export function cancelRemote(request: Request, id: string) {
-  const actor = actorOf(request)
+export function cancelRemote(request: Request, remoteRequestId: string) {
+  const currentUser = getAuthenticatedUser(request)
   return database.transaction(() => {
-    const row = database.prepare('SELECT employee_id, status FROM remote_attendance_requests WHERE id=?').get(id) as
+    const remoteRequest = database.prepare('SELECT employee_id, status FROM remote_attendance_requests WHERE id=?').get(remoteRequestId) as
       { employee_id: string; status: string } | undefined
-    if (!row) throw new ApiError(404, 'Remote attendance request not found.')
-    if (row.employee_id !== actor.id) throw new ApiError(403, 'You can only cancel your own remote attendance requests.')
-    if (row.status !== 'pending') throw new ApiError(409, 'Only pending remote attendance requests can be cancelled.')
+    if (!remoteRequest) throw new ApiError(404, 'Remote attendance request not found.')
+    if (remoteRequest.employee_id !== currentUser.id) throw new ApiError(403, 'You can only cancel your own remote attendance requests.')
+    if (remoteRequest.status !== 'pending') throw new ApiError(409, 'Only pending remote attendance requests can be cancelled.')
     const deleted = database.prepare(
       "DELETE FROM remote_attendance_requests WHERE id=? AND employee_id=? AND status='pending'",
-    ).run(id, actor.id)
+    ).run(remoteRequestId, currentUser.id)
     if (!deleted.changes) throw new ApiError(409, 'This remote attendance request is no longer pending.')
-    audit(request, 'Cancelled remote attendance request', 'Attendance', id)
+    audit(request, 'Cancelled remote attendance request', 'Attendance', remoteRequestId)
     return { cancelled: true }
   }).immediate()
 }
@@ -196,17 +196,17 @@ const queues = {
 
 export type Queue = keyof typeof queues
 
-export function getRequests(queue: Queue, employeeId?: string, id?: string) {
+export function getRequests(queue: Queue, employeeId?: string, requestId?: string) {
   const { fields, table } = queues[queue]
   return database.prepare(`SELECT r.id, r.employee_id AS employeeId, e.name AS employee,
       r.status, r.created_at AS createdAt, r.reviewer_id AS reviewerId,
       r.decided_at AS decidedAt, ${fields}
     FROM ${table} r JOIN employees e ON e.id = r.employee_id
-    WHERE (@employeeId IS NULL OR r.employee_id = @employeeId) AND (@id IS NULL OR r.id = @id)
-    ORDER BY r.created_at DESC, r.rowid DESC`).all({ employeeId: employeeId ?? null, id: id ?? null })
+    WHERE (@employeeId IS NULL OR r.employee_id = @employeeId) AND (@requestId IS NULL OR r.id = @requestId)
+    ORDER BY r.created_at DESC, r.rowid DESC`).all({ employeeId: employeeId ?? null, requestId: requestId ?? null })
 }
 
-function applyCorrection(employeeId: string, id: string) {
+function applyCorrection(employeeId: string, correctionRequestId: string) {
   const correction = database.prepare(`SELECT attendance_record_id AS attendanceRecordId,
     original_date AS originalDate, original_time AS originalTime, original_event_type AS originalEventType,
     corrected_date AS correctedDate, corrected_time AS correctedTime,
@@ -214,7 +214,7 @@ function applyCorrection(employeeId: string, id: string) {
     paired_original_date AS pairedOriginalDate, paired_original_time AS pairedOriginalTime,
     paired_original_event_type AS pairedOriginalEventType,
     paired_corrected_date AS pairedCorrectedDate, paired_corrected_time AS pairedCorrectedTime
-    FROM attendance_corrections WHERE id = ? AND employee_id = ?`).get(id, employeeId) as
+    FROM attendance_corrections WHERE id = ? AND employee_id = ?`).get(correctionRequestId, employeeId) as
     CorrectionInput & { originalDate: string; originalTime: string; originalEventType: EventType;
       pairedOriginalDate: string | null; pairedOriginalTime: string | null; pairedOriginalEventType: EventType | null }
   const { targets } = correctionTargets(employeeId, correction)
@@ -232,7 +232,7 @@ function applyCorrection(employeeId: string, id: string) {
   if (targets[1]) update.run(correction.pairedCorrectedDate, correction.pairedCorrectedTime + ':00.000', targets[1].event.id, employeeId)
 }
 
-function revertCorrection(employeeId: string, id: string) {
+function revertCorrection(employeeId: string, correctionRequestId: string) {
   const correction = database.prepare(`SELECT attendance_record_id AS attendanceRecordId,
     original_date AS originalDate, original_time AS originalTime,
     corrected_date AS correctedDate, corrected_time AS correctedTime,
@@ -240,7 +240,7 @@ function revertCorrection(employeeId: string, id: string) {
     paired_original_date AS pairedOriginalDate, paired_original_time AS pairedOriginalTime,
     paired_original_event_type AS pairedOriginalEventType,
     paired_corrected_date AS pairedCorrectedDate, paired_corrected_time AS pairedCorrectedTime
-    FROM attendance_corrections WHERE id = ? AND employee_id = ? AND status = 'approved'`).get(id, employeeId) as
+    FROM attendance_corrections WHERE id = ? AND employee_id = ? AND status = 'approved'`).get(correctionRequestId, employeeId) as
     (CorrectionInput & { originalDate: string; originalTime: string; pairedOriginalDate: string | null;
       pairedOriginalTime: string | null; pairedOriginalEventType: EventType | null }) | undefined
   if (!correction) throw new ApiError(409, 'Only an approved correction can be revoked.')
@@ -266,21 +266,21 @@ function revertCorrection(employeeId: string, id: string) {
   if (currentTargets.targets[1]) update.run(correction.pairedOriginalDate, correction.pairedOriginalTime, currentTargets.targets[1].event.id, employeeId)
 }
 
-export function decideRequest(request: Request, queue: Queue, id: string, status: 'approved' | 'rejected') {
-  const reviewer = actorOf(request)
+export function decideRequest(request: Request, queue: Queue, requestId: string, status: 'approved' | 'rejected') {
+  const reviewingUser = getAuthenticatedUser(request)
   const { table } = queues[queue]
   database.transaction(() => {
-    const entry = database.prepare(`SELECT employee_id, status FROM ${table} WHERE id = ?`).get(id) as
+    const requestRecord = database.prepare(`SELECT employee_id, status FROM ${table} WHERE id = ?`).get(requestId) as
       { employee_id: string; status: string } | undefined
-    if (!entry) throw new ApiError(404, 'Request not found.')
-    const revokingApproval = (queue === 'corrections' || queue === 'remote') && entry.status === 'approved' && status === 'rejected'
-    if (!revokingApproval && entry.status !== 'pending') throw new ApiError(409, 'This request has already been reviewed.')
+    if (!requestRecord) throw new ApiError(404, 'Request not found.')
+    const revokingApproval = (queue === 'corrections' || queue === 'remote') && requestRecord.status === 'approved' && status === 'rejected'
+    if (!revokingApproval && requestRecord.status !== 'pending') throw new ApiError(409, 'This request has already been reviewed.')
 
-    if (revokingApproval && queue === 'corrections') revertCorrection(entry.employee_id, id)
-    else if (queue === 'corrections' && status === 'approved') applyCorrection(entry.employee_id, id)
+    if (revokingApproval && queue === 'corrections') revertCorrection(requestRecord.employee_id, requestId)
+    else if (queue === 'corrections' && status === 'approved') applyCorrection(requestRecord.employee_id, requestId)
     database.prepare(`UPDATE ${table} SET status = ?, reviewer_id = ?, decided_at = ? WHERE id = ?`)
-      .run(status, reviewer.id, new Date().toISOString(), id)
+      .run(status, reviewingUser.id, new Date().toISOString(), requestId)
     const subject = queue === 'corrections' ? 'Attendance correction' : 'Remote attendance'
-    audit(request, revokingApproval ? `${subject} approval revoked` : `${subject} ${status}`, 'Attendance', id)
+    audit(request, revokingApproval ? `${subject} approval revoked` : `${subject} ${status}`, 'Attendance', requestId)
   }).immediate()
 }

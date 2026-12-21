@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { actorOf, requirePermission } from '../services/Access.js'
+import { getAuthenticatedUser, requirePermission } from '../services/Access.js'
 import { attendanceReport } from '../services/AttendanceReport.js'
 import {
   attendanceHistory, cancelRemote, decideRequest, getRequests, recordClockEvent, submitCorrection, submitRemote,
@@ -27,7 +27,7 @@ const decision = z.strictObject({ status: z.enum(['approved', 'rejected']) })
 
 router.get('/attendance', (request, response) => {
   const period = Object.keys(request.query).length ? range.parse(request.query) : undefined
-  response.json(attendanceHistory(actorOf(request).id, period))
+  response.json(attendanceHistory(getAuthenticatedUser(request).id, period))
 })
 
 router.post('/attendance/clock', (request, response) => {
@@ -36,7 +36,7 @@ router.post('/attendance/clock', (request, response) => {
 })
 
 router.get('/attendance/report', (request, response) => {
-  response.json(attendanceReport(actorOf(request).id, range.parse(request.query)))
+  response.json(attendanceReport(getAuthenticatedUser(request).id, range.parse(request.query)))
 })
 
 router.post('/attendance/corrections', (request, response) => {
@@ -54,14 +54,14 @@ router.post('/attendance/remote/:id/cancel', (request, response) => {
 function registerReviewRoutes(queue: Queue, permission: string) {
   const path = '/attendance/' + queue
   router.get(path, (request, response) => {
-    response.json(getRequests(queue, actorOf(request).id))
+    response.json(getRequests(queue, getAuthenticatedUser(request).id))
   })
   router.get(path + '/review', (request, response) => {
-    requirePermission(actorOf(request), permission)
+    requirePermission(getAuthenticatedUser(request), permission)
     response.json(getRequests(queue))
   })
   router.patch<{ id: string }>(path + '/:id', (request, response) => {
-    requirePermission(actorOf(request), permission)
+    requirePermission(getAuthenticatedUser(request), permission)
     const { status } = decision.parse(request.body)
     decideRequest(request, queue, request.params.id, status)
     response.sendStatus(204)

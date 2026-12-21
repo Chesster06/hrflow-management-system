@@ -44,20 +44,20 @@ export function LoginPage({ setupRequired, onLogin }: LoginPageProps) {
     if (submitting) return
 
     const fields = new FormData(event.currentTarget)
-    const value = (name: string) => String(fields.get(name) ?? '').trim()
-    const employeeId = value('employeeId')
-    const email = value('email').toLowerCase()
+    const getFieldValue = (fieldName: string) => String(fields.get(fieldName) ?? '').trim()
+    const employeeId = getFieldValue('employeeId')
+    const email = getFieldValue('email').toLowerCase()
     const password = String(fields.get('password') ?? '')
     setError('')
     setSubmitting(true)
     try {
       const session = setupRequired
         ? await api<Session>('/auth/setup', 'POST', {
-            setupCode: value('setupCode'),
-            id: value('id'),
-            name: value('name'),
-            department: value('department'),
-            position: value('position'),
+            setupCode: getFieldValue('setupCode'),
+            id: getFieldValue('id'),
+            name: getFieldValue('name'),
+            department: getFieldValue('department'),
+            position: getFieldValue('position'),
             email,
             password,
           })
@@ -97,7 +97,8 @@ export function LoginPage({ setupRequired, onLogin }: LoginPageProps) {
                 <LoginField name="id" label="Employee ID" icon={IdCard} autoComplete="off" autoCapitalize="none" maxLength={32}
                   pattern={'[a-zA-Z0-9_\\-]+'} hint="Use up to 32 letters, numbers, hyphens or underscores." />
                 <LoginField name="name" label="Full name" icon={UserRound} autoComplete="name" maxLength={120} />
-                <LoginField name="department" label="Department" icon={Building2} autoComplete="off" maxLength={120} />
+                <LoginField name="department" label="Department (optional)" icon={Building2} autoComplete="off" maxLength={120}
+                  required={false} hint="Leave blank to create an administrator without a department." />
                 <LoginField name="position" label="Position" icon={BriefcaseBusiness} autoComplete="organization-title" maxLength={120} />
               </>
             )}

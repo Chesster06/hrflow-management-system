@@ -16,7 +16,7 @@ type SidebarProps = {
 }
 
 type SidebarMenuItemProps = {
-  item: NavigationItem
+  menuItem: NavigationItem
   collapsed: boolean
   isExpanded?: boolean
   onToggle?: (label: string) => void
@@ -57,40 +57,40 @@ function PageLink({ page, activePage, onNavigate, children, className, title, la
 }
 
 function SidebarMenuItem({
-  item,
+  menuItem,
   collapsed,
   isExpanded = false,
   onToggle,
   activePage,
   onNavigate,
 }: SidebarMenuItemProps) {
-  const Icon = item.icon
-  if (item.pageKey) return <PageLink page={item.pageKey} activePage={activePage} onNavigate={onNavigate}
-    className="sidebar-link" label={item.label} title={collapsed ? item.label : undefined}>
+  const Icon = menuItem.icon
+  if (menuItem.pageKey) return <PageLink page={menuItem.pageKey} activePage={activePage} onNavigate={onNavigate}
+    className="sidebar-link" label={menuItem.label} title={collapsed ? menuItem.label : undefined}>
     <Icon size={18} strokeWidth={1.8} />
-    <span className="sidebar-link-label">{item.label}</span>
+    <span className="sidebar-link-label">{menuItem.label}</span>
   </PageLink>
-  const hasSubmenu = Boolean(item.children?.length)
+  const hasSubmenu = Boolean(menuItem.children?.length)
 
   return (
     <>
       <button
         className="sidebar-link"
-        onClick={() => onToggle?.(item.label)}
-        aria-label={item.label}
-        aria-expanded={item.expandable ? isExpanded : undefined}
-        title={collapsed ? item.label : undefined}
+        onClick={() => onToggle?.(menuItem.label)}
+        aria-label={menuItem.label}
+        aria-expanded={menuItem.expandable ? isExpanded : undefined}
+        title={collapsed ? menuItem.label : undefined}
         type="button"
       >
         <Icon size={18} strokeWidth={1.8} />
-        <span className="sidebar-link-label">{item.label}</span>
-        {item.expandable && (
+        <span className="sidebar-link-label">{menuItem.label}</span>
+        {menuItem.expandable && (
           <ChevronRight className={`sidebar-chevron ${isExpanded ? 'sidebar-chevron-open' : ''}`} size={15} />
         )}
       </button>
       {hasSubmenu && isExpanded && (
         <div className="sidebar-submenu">
-          {item.children?.map((child) => {
+          {menuItem.children?.map((child) => {
             const ChildIcon = child.icon
 
             return (
@@ -110,12 +110,12 @@ function SidebarMenuItem({
 function SidebarMenuGroup({ items, collapsed, expandedItem, onToggle, activePage, onNavigate }: SidebarMenuGroupProps) {
   return (
     <div className="sidebar-nav-list">
-      {items.map((item) => (
+      {items.map((menuItem) => (
         <SidebarMenuItem
-          key={item.label}
-          item={item}
+          key={menuItem.label}
+          menuItem={menuItem}
           collapsed={collapsed}
-          isExpanded={expandedItem === item.label}
+          isExpanded={expandedItem === menuItem.label}
           onToggle={onToggle}
           activePage={activePage}
           onNavigate={onNavigate}
@@ -129,14 +129,14 @@ export function Sidebar({ allowedPages, collapsed, mobileOpen, onClose, activePa
   const [expandedMenuLabel, setExpandedMenuLabel] = useState<string | null>(null)
   const navRef = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    const group = mainMenuItems.find(item => item.children?.some(child => child.pageKey === activePage))
+    const group = mainMenuItems.find(menuItem => menuItem.children?.some(child => child.pageKey === activePage))
     setExpandedMenuLabel(group?.label ?? null)
   }, [activePage])
   useLayoutEffect(() => {
     if (!mobileOpen || !expandedMenuLabel) return
     const submenu = navRef.current?.querySelector('.sidebar-submenu')
-    const item = submenu?.querySelector('[aria-current="page"]') ?? submenu?.firstElementChild
-    item?.scrollIntoView({ block: 'nearest' })
+    const activeMenuElement = submenu?.querySelector('[aria-current="page"]') ?? submenu?.firstElementChild
+    activeMenuElement?.scrollIntoView({ block: 'nearest' })
   }, [mobileOpen, expandedMenuLabel])
   const toggleMenu = (label: string) => {
     setExpandedMenuLabel((currentLabel) => (currentLabel === label ? null : label))
@@ -161,10 +161,10 @@ export function Sidebar({ allowedPages, collapsed, mobileOpen, onClose, activePa
             <Fragment key={section.label}>
               <span className="sidebar-section-label">{section.label}</span>
               <SidebarMenuGroup
-                items={section.items.map(item => ({
-                  ...item,
-                  children: item.children?.filter(child => child.pageKey && allowedPages.includes(child.pageKey)),
-                })).filter(item => item.pageKey || item.children?.length)}
+                items={section.items.map(menuItem => ({
+                  ...menuItem,
+                  children: menuItem.children?.filter(child => child.pageKey && allowedPages.includes(child.pageKey)),
+                })).filter(menuItem => menuItem.pageKey || menuItem.children?.length)}
                 collapsed={collapsed}
                 expandedItem={expandedMenuLabel}
                 onToggle={toggleMenu}

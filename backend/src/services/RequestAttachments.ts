@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { database } from '../database/Database.js'
-import { ApiError, can, type Actor } from './Access.js'
+import { ApiError, hasPermission, type AuthenticatedUser } from './Access.js'
 
 const maxFileBytes = 5 * 1024 * 1024
 const maxTotalBytes = 10 * 1024 * 1024
@@ -53,7 +53,7 @@ export function saveAttachments(parent: { leaveId: string } | { claimId: string 
   }
 }
 
-export function readAttachment(actor: Actor, id: string) {
+export function readAttachment(currentUser: AuthenticatedUser, attachmentId: string) {
   const file = database.prepare(`
     SELECT a.name, a.mime_type AS type, a.content
     FROM request_attachments a
@@ -63,7 +63,7 @@ export function readAttachment(actor: Actor, id: string) {
       (l.id IS NOT NULL AND (l.employee_id = ? OR ?))
       OR (c.id IS NOT NULL AND (c.employee_id = ? OR ?))
     )
-  `).get(id, actor.id, Number(can(actor, 'leave-approval')), actor.id, Number(can(actor, 'reimbursement-approval'))) as
+  `).get(attachmentId, currentUser.id, Number(hasPermission(currentUser, 'leave-approval')), currentUser.id, Number(hasPermission(currentUser, 'reimbursement-approval'))) as
     { name: string; type: string; content: Buffer } | undefined
   if (!file) throw new ApiError(404, 'Attachment not found.')
   return file

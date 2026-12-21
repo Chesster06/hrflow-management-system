@@ -14,14 +14,14 @@ const revokeMessages: Record<keyof Records, string> = {
   overtime: 'OT approval revoked. The request is now rejected.',
 }
 
-export function formatRequestDate(iso: string) {
-  return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', {
+export function formatRequestDate(isoDate: string) {
+  return new Date(isoDate + 'T00:00:00Z').toLocaleDateString('en-GB', {
     day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur',
   })
 }
 
-export function formatAmount(sen: number) {
-  return `RM ${(sen / 100).toFixed(2)}`
+export function formatAmount(amountInSen: number) {
+  return `RM ${(amountInSen / 100).toFixed(2)}`
 }
 
 export function formatHours(minutes: number) {
@@ -41,17 +41,17 @@ export function useRequests<K extends keyof Records>(kind: K, mode: 'history' | 
 
   useEffect(() => {
     mounted.current = true
-    let current = true
+    let isRequestEffectActive = true
     if (mode !== 'new') {
       setLoading(true)
       setLoadError('')
       api<Records[K][]>(path + (mode === 'review' ? '/review' : ''))
-        .then((items) => { if (current) setRecords(items) })
-        .catch((error: Error) => { if (current) setLoadError(error.message) })
-        .finally(() => { if (current) setLoading(false) })
+        .then((requestRecords) => { if (isRequestEffectActive) setRecords(requestRecords) })
+        .catch((error: Error) => { if (isRequestEffectActive) setLoadError(error.message) })
+        .finally(() => { if (isRequestEffectActive) setLoading(false) })
     }
     return () => {
-      current = false
+      isRequestEffectActive = false
       mounted.current = false
     }
   }, [path, mode, attempt])
@@ -74,9 +74,9 @@ export function useRequests<K extends keyof Records>(kind: K, mode: 'history' | 
     try {
       const saved = await action()
       if (!mounted.current) return false
-      setRecords((items) => mode === 'review'
-        ? items.map((item) => item.id === saved.id ? saved : item)
-        : [saved, ...items])
+      setRecords((currentRecords) => mode === 'review'
+        ? currentRecords.map((requestRecord) => requestRecord.id === saved.id ? saved : requestRecord)
+        : [saved, ...currentRecords])
       setConfirmation(message)
       return true
     } catch (error) {
@@ -94,19 +94,19 @@ export function useRequests<K extends keyof Records>(kind: K, mode: 'history' | 
     }, 'Request submitted for approval.')
   }
 
-  function decide(id: string, status: Decision) {
-    return save(() => api<Records[K]>(`${path}/${encodeURIComponent(id)}/decision`, 'POST', { status }),
+  function decide(requestId: string, status: Decision) {
+    return save(() => api<Records[K]>(`${path}/${encodeURIComponent(requestId)}/decision`, 'POST', { status }),
       status === 'approved' ? 'Request approved.' : 'Request rejected.')
   }
 
-  const error = loadError || saveError
-  const feedback = error ? (
+  const requestError = loadError || saveError
+  const feedback = requestError ? (
     <div role="alert" className="app-toast app-toast-error">
-      <span>{error}</span>
+      <span>{requestError}</span>
       {(loadError || mode === 'review') && (
         <button type="button" className="app-toast-action" onClick={() => {
           setSaveError('')
-          setAttempt((value) => value + 1)
+          setAttempt((attemptCount) => attemptCount + 1)
         }}>Reload</button>
       )}
     </div>
@@ -116,21 +116,21 @@ export function useRequests<K extends keyof Records>(kind: K, mode: 'history' | 
     <div role="status" className="app-toast app-toast-success">{confirmation}</div>
   ) : null
 
-  function revokeRequest(id: string) {
-    return save(() => api<Records[K]>(`${path}/${encodeURIComponent(id)}/revoke`, 'POST'), revokeMessages[kind])
+  function revokeRequest(requestId: string) {
+    return save(() => api<Records[K]>(`${path}/${encodeURIComponent(requestId)}/revoke`, 'POST'), revokeMessages[kind])
   }
 
   const revokeLeave = revokeRequest
 
-  async function cancelRequest(id: string) {
+  async function cancelRequest(requestId: string) {
     if (loading || saving || loadError) return false
     setSaving(true)
     setSaveError('')
     setConfirmation('')
     try {
-      await api<void>(path + '/' + encodeURIComponent(id) + '/cancel', 'POST')
+      await api<void>(path + '/' + encodeURIComponent(requestId) + '/cancel', 'POST')
       if (!mounted.current) return false
-      setRecords((items) => items.filter((item) => item.id !== id))
+      setRecords((currentRecords) => currentRecords.filter((requestRecord) => requestRecord.id !== requestId))
       setConfirmation(kind === 'leave' ? 'Leave request cancelled.' : 'Overtime request cancelled.')
       return true
     } catch (error) {

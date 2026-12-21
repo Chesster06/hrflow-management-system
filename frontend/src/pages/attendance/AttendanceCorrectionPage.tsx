@@ -38,9 +38,10 @@ function groupAttendanceDays(records: AttendanceRecord[]) {
 
 function correctionForDay(day: AttendanceDay, corrections?: AttendanceCorrection[]) {
   if (!corrections) return undefined
-  const ids = [day.clockIn?.id, day.clockOut?.id].filter((id): id is string => Boolean(id))
-  return corrections.find(correction => ids.includes(correction.attendanceRecordId)
-    || (correction.pairedAttendanceRecordId ? ids.includes(correction.pairedAttendanceRecordId) : false))
+  const attendanceRecordIds = [day.clockIn?.id, day.clockOut?.id]
+    .filter((attendanceRecordId): attendanceRecordId is string => Boolean(attendanceRecordId))
+  return corrections.find(correction => attendanceRecordIds.includes(correction.attendanceRecordId)
+    || (correction.pairedAttendanceRecordId ? attendanceRecordIds.includes(correction.pairedAttendanceRecordId) : false))
 }
 
 export function AttendanceCorrectionPage() {

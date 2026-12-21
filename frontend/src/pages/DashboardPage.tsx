@@ -55,11 +55,11 @@ export function DashboardPage({ onNavigate, employee, allowedPages }: DashboardP
     }
   }
 
-  async function removeAnnouncement(id: string) {
+  async function removeAnnouncement(announcementId: string) {
     if (!window.confirm('Remove this announcement?')) return
     setAnnouncementError('')
     try {
-      await api('/announcements/' + id, 'DELETE')
+      await api('/announcements/' + announcementId, 'DELETE')
       reload()
     } catch (error) {
       setAnnouncementError(error instanceof Error ? error.message : 'Failed to remove announcement.')

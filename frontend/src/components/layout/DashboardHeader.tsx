@@ -134,14 +134,14 @@ export function DashboardHeader({
   const visibleNotifications = notifications?.filter(({ page }) => allowedPages.includes(page))
 
   useEffect(() => {
-    let active = true
+    let isNotificationRequestActive = true
     setNotifications(null)
     setNotificationError('')
     api<HeaderNotification[]>('/notifications').then(
-      (items) => { if (active) setNotifications(items) },
-      (error) => { if (active) setNotificationError(error instanceof Error ? error.message : 'Unable to load notifications.') },
+      (notifications) => { if (isNotificationRequestActive) setNotifications(notifications) },
+      (error) => { if (isNotificationRequestActive) setNotificationError(error instanceof Error ? error.message : 'Unable to load notifications.') },
     )
-    return () => { active = false }
+    return () => { isNotificationRequestActive = false }
   }, [employee.id, refresh])
 
   useEffect(() => {
@@ -170,7 +170,7 @@ export function DashboardHeader({
 
   function toggleNotifications() {
     setPanel(notificationsOpen ? null : 'notifications')
-    if (!notificationsOpen) setRefresh((value) => value + 1)
+    if (!notificationsOpen) setRefresh((refreshCount) => refreshCount + 1)
   }
 
   return (
@@ -233,7 +233,7 @@ export function DashboardHeader({
             {notificationError ? (
               <div className="notification-empty">
                 <p role="alert">{notificationError}</p>
-                <button type="button" className="notification-clear-button" onClick={() => setRefresh((value) => value + 1)}>Retry</button>
+                <button type="button" className="notification-clear-button" onClick={() => setRefresh((refreshCount) => refreshCount + 1)}>Retry</button>
               </div>
             ) : !visibleNotifications ? (
               <div className="notification-empty" role="status"><strong>Loading notifications…</strong></div>

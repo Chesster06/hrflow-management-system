@@ -2,7 +2,7 @@ import { isIP } from 'node:net'
 import type { Request } from 'express'
 import { database } from '../database/Database.js'
 
-export type Actor = {
+export type AuthenticatedUser = {
   id: string
   name: string
   email: string
@@ -18,18 +18,18 @@ export class ApiError extends Error {
   }
 }
 
-export function actorOf(request: Request): Actor {
-  const actor = request.res?.locals.actor
-  if (!actor) throw new ApiError(401, 'Please sign in again.')
-  return actor
+export function getAuthenticatedUser(request: Request): AuthenticatedUser {
+  const currentUser = request.res?.locals.currentUser
+  if (!currentUser) throw new ApiError(401, 'Please sign in again.')
+  return currentUser
 }
 
-export function can(actor: Actor, permission: string) {
-  return actor.role === 'admin' || actor.permissions.includes(permission)
+export function hasPermission(currentUser: AuthenticatedUser, requiredPermission: string) {
+  return currentUser.role === 'admin' || currentUser.permissions.includes(requiredPermission)
 }
 
-export function requirePermission(actor: Actor, permission: string) {
-  if (!can(actor, permission)) throw new ApiError(403, 'You do not have access to this action.')
+export function requirePermission(currentUser: AuthenticatedUser, requiredPermission: string) {
+  if (!hasPermission(currentUser, requiredPermission)) throw new ApiError(403, 'You do not have access to this action.')
 }
 
 function normalizeIp(value: string) {
@@ -45,7 +45,7 @@ export function clientIp(request: Request) {
 
 export function audit(request: Request, action: string, module: string, targetId: string) {
   database.prepare('INSERT INTO audit_log(employee_id,action,module,target_id,ip) VALUES (?,?,?,?,?)')
-    .run(actorOf(request).id, action, module, targetId, clientIp(request))
+    .run(getAuthenticatedUser(request).id, action, module, targetId, clientIp(request))
 }
 
 const dateFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur' })

@@ -35,9 +35,9 @@ export function ReportPageTemplate({ pageKey }: { pageKey: ReportPageKey }) {
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
-    const params = new URLSearchParams()
-    fields.forEach((value, key) => { if (value) params.set(key, String(value)) })
-    const next = params.size ? '?' + params : ''
+    const queryParameters = new URLSearchParams()
+    fields.forEach((value, key) => { if (value) queryParameters.set(key, String(value)) })
+    const next = queryParameters.size ? '?' + queryParameters : ''
     if (next === query) reload()
     else setQuery(next)
   }
@@ -57,7 +57,7 @@ export function ReportPageTemplate({ pageKey }: { pageKey: ReportPageKey }) {
     : `${applied.from || 'Start'} — ${applied.to || 'End'}`
   const groupingLabel = pageKey === 'employee-report' ? 'Employees' : pageKey === 'leave-report' ? 'Leave types' : 'Departments'
   const selectedDepartmentName = applied?.departmentId
-    ? report?.departments.find(item => item.id === applied.departmentId)?.name || 'Unknown department'
+    ? report?.departments.find(reportDepartment => reportDepartment.id === applied.departmentId)?.name || 'Unknown department'
     : 'All departments'
 
   async function exportPdf() {
@@ -110,7 +110,7 @@ export function ReportPageTemplate({ pageKey }: { pageKey: ReportPageKey }) {
             <label className="report-filter-field report-filter-department"><span><Building2 size={13} /> Department</span>
               <select name="departmentId" className="form-input" value={department} onChange={event => setDepartment(event.target.value)}>
                 <option value="">All departments</option>
-                {report?.departments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                {report?.departments.map(reportDepartment => <option key={reportDepartment.id} value={reportDepartment.id}>{reportDepartment.name}</option>)}
               </select>
             </label>
             <div className="report-filter-actions">

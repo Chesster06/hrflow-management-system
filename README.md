@@ -94,6 +94,8 @@ Open the frontend at [http://localhost:5173](http://localhost:5173). The API lis
 
 When the database has no administrator account, the API prints a one-time setup code in its terminal. Open the frontend and use that code on the first administrator setup screen. Keep the code private. Setup is disabled after the administrator account is created.
 
+The administrator can be created without a department. Employees added later still need to be assigned to a department.
+
 ---
 
 ## Configuration

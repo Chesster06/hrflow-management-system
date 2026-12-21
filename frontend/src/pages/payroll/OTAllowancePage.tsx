@@ -36,10 +36,10 @@ export function OTAllowancePage() {
     }
     setValidationError('')
     const form = event.currentTarget
-    const data = new FormData(form)
+    const formData = new FormData(form)
     const saved = await submit({
-      workDate: String(data.get('workDate')),
-      startTime, endTime, reason: String(data.get('remark')).trim(),
+      workDate: String(formData.get('workDate')),
+      startTime, endTime, reason: String(formData.get('remark')).trim(),
     })
     if (saved) {
       form.reset()

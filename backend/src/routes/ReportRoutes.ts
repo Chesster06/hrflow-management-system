@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { database } from '../database/Database.js'
-import { actorOf, ApiError, localDate, requirePermission } from '../services/Access.js'
+import { getAuthenticatedUser, ApiError, localDate, requirePermission } from '../services/Access.js'
 
 const router = Router()
 const reportType = z.enum([
@@ -13,8 +13,8 @@ const filters = z.strictObject({
 })
 
 router.get('/reports/:page', (request, response) => {
-  const page = reportType.parse(request.params.page)
-  requirePermission(actorOf(request), page)
+  const reportPage = reportType.parse(request.params.page)
+  requirePermission(getAuthenticatedUser(request), reportPage)
   const applied = filters.parse(request.query)
   const { from = '', to = '9999-12-31', departmentId } = applied
   if (from > to) throw new ApiError(400, 'The start date must be on or before the end date.')
@@ -22,7 +22,7 @@ router.get('/reports/:page', (request, response) => {
   const range = { from, to, departmentId }
   let rows: unknown[][]
   let columns: string[]
-  switch (page) {
+  switch (reportPage) {
     case 'employee-report':
       columns = ['Employee ID', 'Employee', 'Department', 'Position', 'Join date', 'Status']
       rows = database.prepare(`
@@ -90,7 +90,7 @@ router.get('/reports/:page', (request, response) => {
       `).raw().all(range) as unknown[][]
       break
   }
-  response.json({ columns, rows: rows.map(row => row.map(String)), departments, page, filters: applied })
+  response.json({ columns, rows: rows.map(row => row.map(String)), departments, page: reportPage, filters: applied })
 })
 
 export default router

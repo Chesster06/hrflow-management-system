@@ -64,7 +64,7 @@ export function attendanceReport(employeeId: string, range: DateRange) {
   const overtime = database.prepare(`SELECT work_date, SUM(minutes) AS minutes FROM overtime_requests
     WHERE employee_id = ? AND status = 'approved' AND work_date BETWEEN ? AND ? GROUP BY work_date`)
     .all(employeeId, range.startDate, range.endDate) as { work_date: string; minutes: number }[]
-  for (const entry of overtime) day(entry.work_date).overtimeMinutes = entry.minutes
+  for (const overtimeRecord of overtime) day(overtimeRecord.work_date).overtimeMinutes = overtimeRecord.minutes
 
   return [...rows.values()].sort((a, b) => a.date.localeCompare(b.date))
 }

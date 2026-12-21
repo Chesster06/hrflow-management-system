@@ -5,7 +5,9 @@ import { accountSchema } from './AccountSchema.js'
 import { departmentPermissionSchema } from './DepartmentPermissionSchema.js'
 import { database } from './Database.js'
 
-const migrations = [
+type Migration = { version: string; sql: string; disableForeignKeys?: boolean }
+
+const migrations: Migration[] = [
   {
     version: '001_initial_system_schema',
     sql: `
@@ -212,6 +214,42 @@ const migrations = [
       CREATE INDEX announcements_by_author ON announcements(author_id, created_at);
     `,
   },
+  {
+    version: '016_allow_departmentless_admin',
+    disableForeignKeys: true,
+    sql: `
+      CREATE TABLE employees_new (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        password_hash TEXT NOT NULL,
+        phone TEXT NOT NULL DEFAULT '',
+        nationality TEXT NOT NULL DEFAULT '',
+        department_id TEXT REFERENCES departments(id),
+        position TEXT NOT NULL DEFAULT '',
+        employment_type TEXT NOT NULL DEFAULT 'Permanent' CHECK (employment_type IN ('Permanent','Contract','Intern')),
+        start_date TEXT NOT NULL DEFAULT '',
+        end_date TEXT NOT NULL DEFAULT '',
+        role TEXT NOT NULL DEFAULT 'employee' CHECK (role IN ('admin','employee')),
+        disabled INTEGER NOT NULL DEFAULT 0 CHECK (disabled IN (0,1)),
+        work_location TEXT NOT NULL DEFAULT '',
+        work_schedule TEXT NOT NULL DEFAULT '',
+        manager_id TEXT REFERENCES employees(id),
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        CHECK (end_date = '' OR start_date <= end_date),
+        CHECK (role = 'admin' OR department_id IS NOT NULL)
+      );
+      INSERT INTO employees_new
+        SELECT id, name, email, password_hash, phone, nationality, department_id, position,
+          employment_type, start_date, end_date, role, disabled, work_location, work_schedule,
+          manager_id, updated_at
+        FROM employees;
+      DROP TABLE employees;
+      ALTER TABLE employees_new RENAME TO employees;
+      CREATE INDEX employees_by_department ON employees(department_id);
+      CREATE INDEX employees_by_name ON employees(name COLLATE NOCASE, id);
+    `,
+  },
 ]
 
 export function runMigrations() {
@@ -224,14 +262,38 @@ export function runMigrations() {
 
   const hasMigration = database.prepare('SELECT 1 FROM schema_migrations WHERE version = ?')
   const recordMigration = database.prepare('INSERT INTO schema_migrations (version) VALUES (?)')
-
-  const applyMigrations = database.transaction(() => {
-    for (const migration of migrations) {
+  const applyMigrations = database.transaction((batch: Migration[]) => {
+    for (const migration of batch) {
       if (hasMigration.get(migration.version)) continue
       database.exec(migration.sql)
       recordMigration.run(migration.version)
     }
   })
+  let batch: Migration[] = []
+  const applyBatch = () => {
+    if (!batch.length) return
+    applyMigrations.immediate(batch)
+    batch = []
+  }
 
-  applyMigrations.immediate()
+  for (const migration of migrations) {
+    if (hasMigration.get(migration.version)) continue
+    if (!migration.disableForeignKeys) {
+      batch.push(migration)
+      continue
+    }
+    applyBatch()
+    database.pragma('foreign_keys = OFF')
+    try {
+      database.transaction(() => {
+        database.exec(migration.sql)
+        const violations = database.pragma('foreign_key_check') as unknown[]
+        if (violations.length) throw new Error('Database migration left foreign key violations.')
+        recordMigration.run(migration.version)
+      }).immediate()
+    } finally {
+      database.pragma('foreign_keys = ON')
+    }
+  }
+  applyBatch()
 }

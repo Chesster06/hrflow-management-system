@@ -70,8 +70,8 @@ function Directory({ page, employee, allowedPages, onNavigate, onEmployeeUpdated
     )
   }
 
-  const afterCreate = (list: PageKey, message: string) => {
-    if (allowedPages.includes(list)) return onNavigate(list)
+  const afterCreate = (destinationPage: PageKey, message: string) => {
+    if (allowedPages.includes(destinationPage)) return onNavigate(destinationPage)
     setSavedMessage(message)
     setReload(value => value + 1)
     window.scrollTo(0, 0)
@@ -85,15 +85,16 @@ function Directory({ page, employee, allowedPages, onNavigate, onEmployeeUpdated
     if (saved.id === employee.id) onEmployeeUpdated(saved)
   }
 
-  const deleteEmployee = (id: string) => {
+  const deleteEmployee = (employeeId: string) => {
     setEmployees(employees
-      .filter(person => person.id !== id)
-      .map(person => person.managerId === id ? { ...person, managerId: '', managerName: '' } : person))
+      .filter(person => person.id !== employeeId)
+      .map(person => person.managerId === employeeId ? { ...person, managerId: '', managerName: '' } : person))
   }
 
-  const saveDepartment = (saved: Department) => {
-    setDepartments([...departments.filter(item => item.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)))
-    if (saved.id === employee.departmentId) onEmployeeUpdated({ ...employee, department: saved.name })
+  const saveDepartment = (savedDepartment: Department) => {
+    setDepartments([...departments.filter(department => department.id !== savedDepartment.id), savedDepartment]
+      .sort((leftDepartment, rightDepartment) => leftDepartment.name.localeCompare(rightDepartment.name)))
+    if (savedDepartment.id === employee.departmentId) onEmployeeUpdated({ ...employee, department: savedDepartment.name })
   }
 
   switch (page) {
@@ -110,7 +111,7 @@ function Directory({ page, employee, allowedPages, onNavigate, onEmployeeUpdated
     case 'all-departments':
       return <AllDepartmentsPage employees={options.people} departments={departments} onSaved={saveDepartment}
         canCreate={allowedPages.includes('create-department')}
-        onDeleted={id => setDepartments(departments.filter(item => item.id !== id))} />
+        onDeleted={deletedDepartmentId => setDepartments(departments.filter(department => department.id !== deletedDepartmentId))} />
     case 'manage-permissions':
       return <ManagePermissionsPage employees={options.people} departments={options.departments} pages={permissions}
         onSaved={saved => setOptions({ ...options, departments: options.departments.map(team => team.id === saved.id ? saved : team) })}

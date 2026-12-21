@@ -15,9 +15,9 @@ function AttendanceClock({ history, reload }: { history: AttendanceHistory; relo
     const start = performance.now()
     const serverTime = Date.parse(history.serverNow)
     const timer = window.setInterval(() => {
-      const current = new Date(serverTime + performance.now() - start)
-      setNow(current)
-      if (formatAttendanceDateValue(current) !== history.today) {
+      const currentTime = new Date(serverTime + performance.now() - start)
+      setNow(currentTime)
+      if (formatAttendanceDateValue(currentTime) !== history.today) {
         window.clearInterval(timer)
         reload()
       }

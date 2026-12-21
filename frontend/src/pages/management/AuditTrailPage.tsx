@@ -43,14 +43,14 @@ async function exportLog(filters: Filters) {
   const lines = ['Date and time (MYT),Employee ID,User,Action,Target,Module,IP address']
   let before: number | undefined
   do {
-    const result = await queryLog(filters, before, 500)
-    for (const entry of result.entries) {
+    const auditPage = await queryLog(filters, before, 500)
+    for (const auditEntry of auditPage.entries) {
       lines.push([
-        formatTimestamp(entry.createdAt), entry.employeeId, entry.employeeName,
-        entry.action, entry.targetId, entry.module, entry.ip,
+        formatTimestamp(auditEntry.createdAt), auditEntry.employeeId, auditEntry.employeeName,
+        auditEntry.action, auditEntry.targetId, auditEntry.module, auditEntry.ip,
       ].map(csvCell).join(','))
     }
-    before = result.nextBefore ?? undefined
+    before = auditPage.nextBefore ?? undefined
   } while (before)
 
   const file = new Blob(['\ufeff', lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
@@ -63,7 +63,7 @@ async function exportLog(filters: Filters) {
 
 export function AuditTrailPage() {
   const [filters, setFilters] = useState<Filters>({ search: '', module: '' })
-  const [result, setResult] = useState<AuditResult>({ entries: [], modules: [], nextBefore: null })
+  const [auditLog, setAuditLog] = useState<AuditResult>({ entries: [], modules: [], nextBefore: null })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const action = useManagementAction()
@@ -74,11 +74,11 @@ export function AuditTrailPage() {
     setLoading(true)
     setError('')
     queryLog(filters)
-      .then(page => { if (!cancelled) setResult(page) })
+      .then(auditPage => { if (!cancelled) setAuditLog(auditPage) })
       .catch(reason => {
         if (cancelled) return
         setError(reason.message)
-        setResult(previous => ({ ...previous, entries: [], nextBefore: null }))
+        setAuditLog(previousAuditLog => ({ ...previousAuditLog, entries: [], nextBefore: null }))
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -92,15 +92,15 @@ export function AuditTrailPage() {
   }
 
   const loadMore = async () => {
-    if (!result.nextBefore) return
-    const page = await queryLog(filters, result.nextBefore)
-    setResult({ ...page, entries: [...result.entries, ...page.entries] })
+    if (!auditLog.nextBefore) return
+    const nextAuditPage = await queryLog(filters, auditLog.nextBefore)
+    setAuditLog({ ...nextAuditPage, entries: [...auditLog.entries, ...nextAuditPage.entries] })
   }
 
   return (
     <main className="page-content">
       <PageHeader {...pageDefinitions['audit-trail']}
-        actions={<button className="outline-button" type="button" disabled={busy || !result.entries.length}
+        actions={<button className="outline-button" type="button" disabled={busy || !auditLog.entries.length}
           onClick={() => action.run(() => exportLog(filters))}><Download size={16} /> Export log</button>} />
       <PagePanel title="Activity history" description="Track important actions performed in the system.">
         <form className="filter-bar" onSubmit={filter}>
@@ -112,7 +112,7 @@ export function AuditTrailPage() {
             <span>Module</span>
             <select name="module" className="form-input" defaultValue="">
               <option value="">All modules</option>
-              {result.modules.map(name => <option key={name}>{name}</option>)}
+              {auditLog.modules.map(moduleName => <option key={moduleName}>{moduleName}</option>)}
             </select>
           </label>
           <button className="outline-button filter-button" type="submit" disabled={busy}><Filter size={16} /> Filter</button>
@@ -123,21 +123,21 @@ export function AuditTrailPage() {
             <thead><tr><th>Date and time (MYT)</th><th>User</th><th>Action</th><th>Target</th><th>Module</th><th>IP address</th></tr></thead>
             <tbody>
               {loading ? <tr><td className="table-empty-cell" colSpan={6}>Loading audit activity…</td></tr> :
-                result.entries.map(entry => (
-                  <tr key={entry.id}>
-                    <td>{formatTimestamp(entry.createdAt)}</td>
-                    <td>{entry.employeeName} ({entry.employeeId})</td>
-                    <td>{entry.action}</td>
-                    <td>{entry.targetId}</td>
-                    <td>{entry.module}</td>
-                    <td>{entry.ip}</td>
+                auditLog.entries.map(auditEntry => (
+                  <tr key={auditEntry.id}>
+                    <td>{formatTimestamp(auditEntry.createdAt)}</td>
+                    <td>{auditEntry.employeeName} ({auditEntry.employeeId})</td>
+                    <td>{auditEntry.action}</td>
+                    <td>{auditEntry.targetId}</td>
+                    <td>{auditEntry.module}</td>
+                    <td>{auditEntry.ip}</td>
                   </tr>
                 ))}
-              {!loading && !error && !result.entries.length && <tr><td className="table-empty-cell" colSpan={6}>No matching audit activity.</td></tr>}
+              {!loading && !error && !auditLog.entries.length && <tr><td className="table-empty-cell" colSpan={6}>No matching audit activity.</td></tr>}
             </tbody>
           </DataTable>
         </div>
-        {result.nextBefore && (
+        {auditLog.nextBefore && (
           <div className="form-actions">
             <button className="outline-button" type="button" disabled={busy} onClick={() => action.run(loadMore)}>Load more</button>
           </div>

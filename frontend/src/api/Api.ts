@@ -28,8 +28,8 @@ export function errorMessage(reason: unknown, fallback = 'Something went wrong. 
 let activeEmployeeId: string | undefined
 const REQUEST_TIMEOUT_MS = 20_000
 
-export function setActiveEmployee(id?: string) {
-  activeEmployeeId = id
+export function setActiveEmployee(employeeId?: string) {
+  activeEmployeeId = employeeId
 }
 
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
@@ -58,16 +58,16 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
     window.clearTimeout(timeout)
   }
   if (response.status === 204) return undefined as T
-  const result = await response.json().catch(() => null)
+  const responseBody = await response.json().catch(() => null)
   if (!response.ok) {
     if (response.status === 401 && path !== '/auth/login') window.dispatchEvent(new Event('session-expired'))
     throw new ApiError(
-      result?.error?.message || 'Could not reach HRFlow. Check that the API is running.',
+      responseBody?.error?.message || 'Could not reach HRFlow. Check that the API is running.',
       response.status,
-      result?.error?.code,
-      result?.error?.requestId,
+      responseBody?.error?.code,
+      responseBody?.error?.requestId,
     )
   }
-  if (result === null) throw new Error('Invalid response from HRFlow.')
-  return result as T
+  if (responseBody === null) throw new Error('Invalid response from HRFlow.')
+  return responseBody as T
 }

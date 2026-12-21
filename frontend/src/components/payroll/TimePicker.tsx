@@ -72,12 +72,12 @@ export function TimePicker({ label, value, onChange }: TimePickerProps) {
 
   const chooseClockValue = (clockValue: number) => {
     if (selectedPart === 'hour') {
-      setDraft((current) => ({ ...current, hour: clockValue }))
+      setDraft((currentDraft) => ({ ...currentDraft, hour: clockValue }))
       setSelectedPart('minute')
       return
     }
 
-    setDraft((current) => ({ ...current, minute: clockValue }))
+    setDraft((currentDraft) => ({ ...currentDraft, minute: clockValue }))
   }
 
   const confirmTime = () => {
@@ -115,7 +115,7 @@ export function TimePicker({ label, value, onChange }: TimePickerProps) {
               </button>
               <div className="time-picker-period">
                 {(['AM', 'PM'] as TimePeriod[]).map((period) => (
-                  <button className={draft.period === period ? 'is-active' : ''} key={period} type="button" onClick={() => setDraft((current) => ({ ...current, period }))}>
+                  <button className={draft.period === period ? 'is-active' : ''} key={period} type="button" onClick={() => setDraft((currentDraft) => ({ ...currentDraft, period }))}>
                     {period}
                   </button>
                 ))}

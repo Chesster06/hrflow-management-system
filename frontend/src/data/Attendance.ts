@@ -74,9 +74,9 @@ export function formatAttendanceDateValue(now: Date): string {
 }
 
 export function shiftDate(date: string, days: number) {
-  const value = new Date(date)
-  value.setUTCDate(value.getUTCDate() + days)
-  return value.toISOString().slice(0, 10)
+  const shiftedDate = new Date(date)
+  shiftedDate.setUTCDate(shiftedDate.getUTCDate() + days)
+  return shiftedDate.toISOString().slice(0, 10)
 }
 
 export function isDateInRange(date: string, startDate: string, endDate: string) {

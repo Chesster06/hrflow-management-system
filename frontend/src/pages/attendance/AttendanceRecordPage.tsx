@@ -84,13 +84,13 @@ export function AttendanceRecordPage({ employee }: { employee: Employee }) {
     try {
       if (previewWindow) previewWindow.document.body.textContent = 'Loading attendance report…'
       const query = new URLSearchParams({ startDate, endDate })
-      const result = await api<AttendanceReportRow[]>('/attendance/report?' + query)
+      const attendanceRows = await api<AttendanceReportRow[]>('/attendance/report?' + query)
       if (!previewWindow || previewWindow.closed) {
-        setRows(result)
+        setRows(attendanceRows)
       } else {
         openAttendanceReportPreview(previewWindow, {
-          rows: result, employee, startDate, endDate,
-          downloadReport: () => downloadAttendanceReportPdf(result, employee, startDate, endDate),
+          rows: attendanceRows, employee, startDate, endDate,
+          downloadReport: () => downloadAttendanceReportPdf(attendanceRows, employee, startDate, endDate),
         })
       }
     } catch (error) {

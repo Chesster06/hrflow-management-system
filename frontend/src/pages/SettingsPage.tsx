@@ -40,7 +40,7 @@ export function SettingsPage({ onSignOut }: { onSignOut: () => void }) {
     setSessions(null)
     setLoadError('')
     api<ActiveSession[]>('/auth/sessions').then(
-      (result) => { if (active) setSessions(result) },
+      (activeSessions) => { if (active) setSessions(activeSessions) },
       (error) => { if (active) setLoadError(error instanceof Error ? error.message : 'Unable to load sessions.') },
     )
     return () => { active = false }
@@ -81,7 +81,7 @@ export function SettingsPage({ onSignOut }: { onSignOut: () => void }) {
       await api('/auth/password', 'POST', { currentPassword, newPassword })
       setDialog(null)
       setNotice('Password changed. All other sessions have been signed out.')
-      setRefresh((value) => value + 1)
+      setRefresh((refreshCount) => refreshCount + 1)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Unable to change your password.')
     } finally {
@@ -101,7 +101,7 @@ export function SettingsPage({ onSignOut }: { onSignOut: () => void }) {
     setSaving(true)
     try {
       await api('/auth/sessions/' + encodeURIComponent(session.id), 'DELETE')
-      setSessions((current) => current?.filter((item) => item.id !== session.id) ?? null)
+      setSessions((currentSessions) => currentSessions?.filter((activeSession) => activeSession.id !== session.id) ?? null)
       setDialog(null)
       setNotice('Session signed out.')
     } catch (error) {
@@ -146,7 +146,7 @@ export function SettingsPage({ onSignOut }: { onSignOut: () => void }) {
             {loadError ? (
               <div className="settings-security-row">
                 <div className="settings-password-message-error" role="alert">{loadError}</div>
-                <button className="outline-button" type="button" onClick={() => setRefresh((value) => value + 1)}>Retry</button>
+                <button className="outline-button" type="button" onClick={() => setRefresh((refreshCount) => refreshCount + 1)}>Retry</button>
               </div>
             ) : !sessions || sessions.length === 0 ? (
               <div className="settings-security-row settings-security-row-empty" role="status">
