@@ -22,6 +22,8 @@ export const passwordSchema = z.string().min(10).max(128).refine(value => value.
   message: 'Use at least 10 characters for your password.',
 })
 
+const firstAdministratorSetupCodeKey = 'first_administrator_setup_code'
+
 function deriveKey(password: string, salt: string) {
   return new Promise<Buffer>((resolve, reject) => {
     scrypt(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 },
@@ -79,4 +81,19 @@ export function accessAllowed(account: { disabled: number; start_date: string; e
 
 export function setupRequired() {
   return !database.prepare('SELECT 1 FROM employees LIMIT 1').get()
+}
+
+export function getOrCreateSetupCode() {
+  if (!setupRequired()) return undefined
+
+  const setupCode = randomBytes(12).toString('hex')
+  database.prepare('INSERT OR IGNORE INTO system_settings (key, value) VALUES (?, ?)')
+    .run(firstAdministratorSetupCodeKey, setupCode)
+
+  return database.prepare('SELECT value FROM system_settings WHERE key = ?')
+    .pluck().get(firstAdministratorSetupCodeKey) as string | undefined
+}
+
+export function clearSetupCode() {
+  database.prepare('DELETE FROM system_settings WHERE key = ?').run(firstAdministratorSetupCodeKey)
 }

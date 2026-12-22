@@ -22,6 +22,7 @@ backend/data/
 credential.txt
 
 # Private keys, certificates, logs, and package credentials
+certs/
 *.pem
 *.key
 *.crt

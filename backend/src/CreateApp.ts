@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import cors from 'cors'
@@ -10,20 +9,22 @@ import { runMigrations } from './database/RunMigrations.js'
 import { errorHandler } from './middleware/ErrorHandler.js'
 import { notFound } from './middleware/NotFound.js'
 import { requestId } from './middleware/RequestId.js'
-import { setupRequired } from './services/Accounts.js'
+import { getOrCreateSetupCode } from './services/Accounts.js'
 import { ApiError } from './services/Access.js'
 import apiRoutes from './routes/ApiRoutes.js'
 
 export function createApp(webRoot?: string): Express {
   runMigrations()
   const app = express()
-  if (setupRequired()) app.locals.setupCode = randomBytes(12).toString('hex')
+  app.locals.setupCode = getOrCreateSetupCode()
 
   app.disable('x-powered-by')
   app.use(requestId)
   if (environment.trustProxyHops > 0) {
+    const trustedProxyAddresses = new Set(environment.trustProxyAddresses)
     app.set('trust proxy', (address: string, hop: number) =>
-      hop < environment.trustProxyHops && (hop > 0 || ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address)))
+      hop < environment.trustProxyHops && (hop > 0 || trustedProxyAddresses.has(address)
+        || ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address)))
   }
   app.use(environment.tls || environment.trustProxyHops > 0 && environment.nodeEnv === 'production'
     ? helmet()

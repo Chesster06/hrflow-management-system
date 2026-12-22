@@ -105,10 +105,12 @@ The default configuration is ready for local development. To customize it, copy 
 | Variable | Default | Purpose |
 |---|---|---|
 | `NODE_ENV` | `development` | Select development or production behavior |
+| `HOST` | `127.0.0.1` | Network interface used by the API server |
 | `PORT` | `4000` | API and production server port |
 | `DATABASE_FILE` | `./data/hr-management.sqlite` | SQLite database path, relative to the backend process |
 | `CORS_ORIGINS` | Local Vite origins | Allowed browser origins, separated by commas |
 | `TRUST_PROXY_HOPS` | `0` | Trusted reverse proxy hops; configure only behind a known proxy |
+| `TRUST_PROXY_ADDRESSES` | unset | Additional exact proxy addresses trusted for forwarded client IPs |
 | `TLS_CERT_FILE` | unset | HTTPS certificate path; set together with the key |
 | `TLS_KEY_FILE` | unset | HTTPS private key path; set together with the certificate |
 
@@ -126,6 +128,28 @@ npm --prefix backend run build
 ```
 
 On Windows, `start.bat` builds both projects and starts the production API. The API serves the built frontend from `frontend/dist`.
+
+### Run with Docker
+
+Install Docker Desktop, then copy the Docker environment example and start the service. NGINX distributes requests across two HRFlow instances using round-robin and removes failed instances temporarily after passive health-check failures:
+
+```powershell
+Copy-Item docker.env.example .env
+docker compose up --build -d
+docker compose logs -f nginx hrflow1 hrflow2
+```
+
+Open [http://localhost:4000](http://localhost:4000). Both app instances share the same SQLite database and first-administrator setup code. On first startup, the code is printed in the `hrflow1` and `hrflow2` container logs.
+
+The SQLite database is stored in the `hrflow-data` named volume. Stop the stack with `docker compose down`; the database stays in the volume. `docker compose down -v` removes the volume and its database.
+
+To create a database backup inside the volume, run:
+
+```powershell
+docker compose exec hrflow1 node backend/dist/database/Backup.js
+```
+
+The Docker setup uses a single-host Docker volume. It can balance requests between these two containers on that host, but it is not a multi-host high-availability database setup. SQLite should stay on a local Docker volume; do not put this shared database on NFS or another network filesystem. For public production access, terminate HTTPS at a trusted HTTPS reverse proxy, set `CORS_ORIGINS` to its public origin, and configure `HRFLOW_BIND_ADDRESS` only for the intended network.
 
 ---
 

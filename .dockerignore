@@ -1,0 +1,13 @@
+.git
+.github
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+backend/data
+certs
+credential.txt
+**/*.sqlite
+**/*.sqlite-shm
+**/*.sqlite-wal
+**/*.log

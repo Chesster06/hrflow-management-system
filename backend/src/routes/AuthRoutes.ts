@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
 import { database } from '../database/Database.js'
-import { accessAllowed, hashPassword, passwordMatches, passwordSchema, readEmployee, setupRequired } from '../services/Accounts.js'
+import { accessAllowed, clearSetupCode, hashPassword, passwordMatches, passwordSchema, readEmployee, setupRequired } from '../services/Accounts.js'
 import { getAuthenticatedUser, ApiError, audit } from '../services/Access.js'
 import { endSession, limitAttempts, requireSession, startSession } from '../services/Sessions.js'
 
@@ -26,7 +26,9 @@ router.post('/setup', async (request, response) => {
   if (!setupRequired()) throw new ApiError(409, 'Setup has already been completed.')
   const clearAttempts = limitAttempts(request, 'setup')
   const fields = setupFields.parse(request.body)
-  if (!request.app.locals.setupCode || fields.setupCode !== request.app.locals.setupCode) {
+  const storedSetupCode = database.prepare("SELECT value FROM system_settings WHERE key='first_administrator_setup_code'")
+    .pluck().get() as string | undefined
+  if (!storedSetupCode || fields.setupCode !== storedSetupCode) {
     throw new ApiError(403, 'Check the setup code in the backend terminal.')
   }
   const passwordHash = await hashPassword(fields.password)
@@ -37,6 +39,7 @@ router.post('/setup', async (request, response) => {
     database.prepare(`INSERT INTO employees (id,name,email,password_hash,role,department_id,position)
       VALUES (?,?,?,?,'admin',?,?)`).run(fields.id, fields.name, fields.email, passwordHash, departmentId, fields.position)
     const session = startSession(request, response, fields.id, false)
+    clearSetupCode()
     audit(request, 'Created first administrator', 'Account', fields.id)
     clearAttempts()
     return session

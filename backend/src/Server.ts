@@ -12,7 +12,7 @@ const app = createApp(webRoot)
 const server = environment.tls
   ? httpsServer({ cert: readFileSync(environment.tls.cert), key: readFileSync(environment.tls.key) }, app)
   : httpServer(app)
-server.listen(environment.port, '127.0.0.1', () => {
+server.listen(environment.port, environment.host, () => {
   if (app.locals.setupCode) console.log('HRFlow first administrator setup code:', app.locals.setupCode)
   console.log(`${webRoot ? 'HRFlow production' : 'System API'} listening on ${environment.localOrigin}`)
 })

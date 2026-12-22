@@ -1,0 +1,76 @@
+x-hrflow-instance: &hrflow-instance
+  image: hrflow:local
+  build:
+    context: .
+    dockerfile: Dockerfile
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 30s
+  environment: &hrflow-environment
+    NODE_ENV: production
+    HOST: 0.0.0.0
+    PORT: 4000
+    DATABASE_FILE: /data/hr-management.sqlite
+    CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4000,http://127.0.0.1:4000}
+    TRUST_PROXY_HOPS: 1
+    TRUST_PROXY_ADDRESSES: 172.29.240.2
+  expose:
+    - "4000"
+  volumes:
+    - hrflow-data:/data
+  networks:
+    hrflow-backends:
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+    interval: 30s
+    timeout: 5s
+    start_period: 20s
+    retries: 3
+
+services:
+  hrflow1:
+    <<: *hrflow-instance
+    networks:
+      hrflow-backends:
+        ipv4_address: 172.29.240.3
+
+  hrflow2:
+    <<: *hrflow-instance
+    depends_on:
+      hrflow1:
+        condition: service_healthy
+    networks:
+      hrflow-backends:
+        ipv4_address: 172.29.240.4
+
+  nginx:
+    image: nginx:stable-alpine
+    init: true
+    restart: unless-stopped
+    depends_on:
+      hrflow1:
+        condition: service_healthy
+      hrflow2:
+        condition: service_healthy
+    ports:
+      - "${HRFLOW_BIND_ADDRESS:-127.0.0.1}:${HRFLOW_PORT:-4000}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      hrflow-backends:
+        ipv4_address: 172.29.240.2
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  hrflow-data:
+
+networks:
+  hrflow-backends:
+    ipam:
+      config:
+        - subnet: 172.29.240.0/24
