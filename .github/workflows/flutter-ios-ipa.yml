@@ -1,0 +1,49 @@
+name: Build Flutter iOS IPA
+
+on:
+  push:
+    branches:
+      - main
+      - experiment/compact-sqlite-baseline
+    paths:
+      - 'hrms_application/**'
+      - '.github/workflows/flutter-ios-ipa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+          cache-dependency-path: hrms_application/pubspec.lock
+
+      - name: Install Flutter packages
+        working-directory: hrms_application
+        run: flutter pub get
+
+      - name: Build unsigned iOS IPA
+        working-directory: hrms_application
+        run: flutter build ipa --release --no-codesign
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hrflow-ios-ipa
+          path: hrms_application/build/ios/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 14
