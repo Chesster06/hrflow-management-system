@@ -1,13 +1,6 @@
-name: Build Flutter iOS IPA
+name: Manual Flutter iOS IPA build
 
 on:
-  push:
-    branches:
-      - main
-      - experiment/compact-sqlite-baseline
-    paths:
-      - 'hrms_application/**'
-      - '.github/workflows/flutter-ios-ipa.yml'
   workflow_dispatch:
 
 permissions:

@@ -59,7 +59,7 @@ router.post('/login', async (request, response) => {
   const clearAttempts = limitAttempts(request, employeeId)
   const credentials = findLoginCredentials(employeeId)
   const valid = await passwordMatches(password, credentials?.password_hash)
-  const denied = new ApiError(401, 'Incorrect employee ID or password, or this account is inactive.')
+  const denied = new ApiError(401, 'We couldn’t verify your sign-in details. Please try again.')
   if (!valid || !credentials) throw denied
   const session = inAuthTransaction(() => {
     const account = findLoginAccount(credentials.id, credentials.password_hash) as Parameters<typeof accessAllowed>[0] | undefined
