@@ -37,7 +37,7 @@ jobs:
 
       - name: Build unsigned iOS IPA
         working-directory: hrms_application
-        run: flutter build ipa --release --no-codesign
+        run: flutter build ipa --release --no-codesign --dart-define=HRFLOW_URL=${{ vars.HRFLOW_URL || 'https://rss4479m-4000.asse.devtunnels.ms' }}
 
       - name: Package unsigned IPA
         working-directory: hrms_application

@@ -8,7 +8,7 @@ class HrflowApi {
           baseUrl ??
           const String.fromEnvironment(
             'HRFLOW_URL',
-            defaultValue: 'http://10.0.2.2:4000',
+            defaultValue: 'https://rss4479m-4000.asse.devtunnels.ms',
           );
   final String baseUrl;
   String? _cookie;
