@@ -97,13 +97,7 @@ npm ci --prefix frontend
 
 ### Run in development
 
-On Windows, start both services with:
-
-```text
-start-dev.bat
-```
-
-Or run the API and frontend in separate terminals:
+Run the API and frontend in separate terminals:
 
 ```bash
 npm --prefix backend run dev
@@ -152,7 +146,7 @@ npm --prefix frontend run build
 npm --prefix backend run build
 ```
 
-On Windows, `start.bat` builds both projects and starts the production API. The API serves the built frontend from `frontend/dist`.
+The API serves the built frontend from `frontend/dist` when started in production mode.
 
 ### Run with Docker
 
@@ -210,11 +204,11 @@ npm --prefix frontend run build
 ```text
 +-- backend/
 |   +-- src/
-|       +-- config/       # Runtime environment configuration
-|       +-- database/     # SQLite schema and migrations
+|       +-- modules/      # HR domains with routes, services, and repositories
+|       +-- shared/       # Authentication context, permissions, and audit logging
 |       +-- middleware/   # API request and error handling
-|       +-- routes/       # Authentication and HR API routes
-|       +-- services/     # Access control and business logic
+|       +-- database/     # SQLite baseline, migrations, and backup
+|       +-- routes/       # API composition across domains
 +-- frontend/
 |   +-- src/
 |       +-- api/          # API client and resource hooks
@@ -222,8 +216,6 @@ npm --prefix frontend run build
 |       +-- config/       # Navigation and page definitions
 |       +-- pages/        # Attendance, leave, payroll, reports, and management
 |       +-- utils/        # Date, attachment, and PDF helpers
-+-- start-dev.bat        # Start the local API and Vite development server
-+-- start.bat            # Build and start the production app on Windows
 +-- README.md
 ```
 
