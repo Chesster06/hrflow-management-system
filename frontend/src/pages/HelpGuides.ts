@@ -14,7 +14,7 @@ export const starterGuides = [
 const guides = [
   ...starterGuides,
   guide('How do I use Help and Support?', 'Search the Help and Support page for HRFlow instructions. Start with the common questions or enter a topic such as attendance, leave, payroll or reports.', 'help support guides faq'),
-  guide('What is HRFlow and how do I use the dashboard?', 'The dashboard shows your clock activity, requests and announcements. Use the sidebar to open the HRFlow pages available to you.'),
+  guide('What is HRFlow and how do I use the dashboard?', 'Use Quick actions to open common HR tasks. The dashboard shows today’s attendance and your recent activity. If you review requests, select a queue under Pending reviews to open it.'),
   guide('How do I sign in to my account?', 'Enter your Employee ID and password on the login page. If you do not know your ID, ask HR to confirm it.'),
   guide('Why can’t I log in?', 'Check your Employee ID and password. If you still cannot sign in, ask your administrator to check your account status and employment end date.'),
   guide('How do I change my password in Settings?', 'Open Settings and select Change password. Enter your current password and confirm a new one of 10 to 128 characters. This signs you out of other sessions.'),

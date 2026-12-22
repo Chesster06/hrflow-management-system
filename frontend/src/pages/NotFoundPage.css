@@ -2,9 +2,9 @@
   min-height: 100vh;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  background: #ecf0f5;
+  background: #f4f6f9;
   color: #405367;
-  font: 14px/1.55 "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
 }
 
 .not-found header {
@@ -12,7 +12,7 @@
   align-items: center;
   padding: 13px 5%;
   background: #223347;
-  border-bottom: 3px solid #3c8dbc;
+  border: 1px solid var(--line);
   color: #cbd6e0;
   font-size: 12px;
 }
@@ -34,13 +34,13 @@
   margin: 36px auto;
   padding: 40px 32px;
   background: white;
-  border-top: 3px solid #3c8dbc;
-  border-radius: 3px;
-  box-shadow: 0 1px 3px #20395430;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--surface-shadow);
 }
 
 .error-number {
-  color: #327eae;
+  color: var(--accent);
   font: 300 108px/1 "Segoe UI", Arial, sans-serif;
   letter-spacing: -5px;
 }
@@ -61,10 +61,10 @@
 .not-found p { margin: 10px 0 20px; }
 .not-found a {
   padding: 8px 15px;
-  border: 1px solid #26658f;
-  border-radius: 3px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
   color: white;
-  background: #3078a7;
+  background: var(--accent);
 }
 .not-found a:hover { background: #24628d; }
 .not-found footer {

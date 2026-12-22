@@ -10,10 +10,10 @@
 
 .settings-panel {
   min-width: 0;
-  border: 1px solid #dce5ed;
-  border-radius: 7px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   background: #fff;
-  box-shadow: 0 1px 2px rgba(23, 55, 82, 0.04);
+  box-shadow: var(--surface-shadow);
 }
 
 .settings-panel-wide {
@@ -23,35 +23,36 @@
 .settings-panel-heading {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 17px 18px 15px;
+  gap: 14px;
+  padding: 20px;
   border-bottom: 1px solid #e7eef4;
-  background: #f5f8fa;
+  background: #fff;
+  border-radius: 14px 14px 0 0;
 }
 
 .settings-panel-icon {
   display: grid;
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #c6d8e8;
-  border-radius: 4px;
-  background: #eaf3fa;
-  color: #2c74ad;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: #edf5ff;
+  color: var(--accent);
   place-items: center;
 }
 
 .settings-panel-heading h2 {
   margin: 1px 0 0;
-  color: #2d4b65;
-  font-size: 14px;
+  color: var(--ink);
+  font-size: 16px;
   font-weight: 700;
 }
 
 .settings-panel-heading p {
   margin: 5px 0 0;
-  color: #8495a5;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -72,8 +73,8 @@
 }
 
 .settings-field span {
-  color: #60778c;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 13px;
   font-weight: 650;
 }
 
@@ -108,8 +109,8 @@
 
 .settings-toggle small,
 .settings-security-row small {
-  color: #8b9aaa;
-  font-size: 10px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .settings-toggle input {
@@ -182,8 +183,8 @@
 }
 
 .settings-security-row small {
-  color: #60778c;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -205,8 +206,8 @@
 }
 
 .settings-security-value {
-  color: #5f7890;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .settings-security-badge {
@@ -215,8 +216,8 @@
   border: 1px solid #d9e2e9;
   border-radius: 3px;
   background: #f5f8fa;
-  color: #7c8e9f;
-  font-size: 10px;
+  color: var(--muted);
+  font-size: 13px;
   font-weight: 650;
 }
 
@@ -326,7 +327,7 @@
 .settings-password-message {
   grid-column: 1 / -1;
   margin: -3px 0 0;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -357,8 +358,8 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #5d7890;
-  font-size: 10px;
+  color: var(--muted);
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -372,8 +373,8 @@
 
 .settings-preview-card p {
   margin: 0;
-  color: #71869a;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .settings-preview-status {
@@ -382,7 +383,7 @@
   gap: 6px;
   margin-top: 18px;
   color: #197647;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .settings-preview-summary {
@@ -390,8 +391,8 @@
   align-content: center;
   gap: 9px;
   padding: 3px 0;
-  color: #71869a;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .settings-preview-summary strong {
@@ -405,7 +406,7 @@
   gap: 6px;
   margin: 14px 0 0;
   color: #18834a;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 @media (max-width: 1024px) {

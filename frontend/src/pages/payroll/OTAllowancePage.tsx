@@ -6,6 +6,7 @@ import { StatusIndicator } from '../../components/pages/StatusIndicator'
 import { TimePicker } from '../../components/payroll/TimePicker'
 import { pageDefinitions } from '../../config/PageDefinitions'
 import { formatHours, formatRequestDate, useRequests } from './UseRequests'
+import { Toast } from '../../components/pages/Toast'
 
 function minutesSinceMidnight(time: string) {
   const [hours, minutes] = time.split(':').map(Number)
@@ -24,7 +25,7 @@ export function OTAllowancePage() {
 
   useEffect(() => {
     if (!validationError) return
-    const timeout = window.setTimeout(() => setValidationError(''), 6000)
+    const timeout = window.setTimeout(() => setValidationError(''), 5000)
     return () => window.clearTimeout(timeout)
   }, [validationError])
 
@@ -50,7 +51,7 @@ export function OTAllowancePage() {
 
   return (
     <main className="page-content">
-      <PageHeader eyebrow={page.eyebrow} title={page.title} description={page.description} />
+      <PageHeader title={page.title} description={page.description} />
       <div className="page-columns page-columns-single">
         <PagePanel title="Submit overtime" description="Record your own overtime hours for approval.">
           <form className="form-grid" onSubmit={handleSubmit} inert={saving}>
@@ -58,7 +59,7 @@ export function OTAllowancePage() {
             <TimePicker label="Start time" value={startTime} onChange={(value) => { setStartTime(value); setValidationError('') }} />
             <TimePicker label="End time" value={endTime} onChange={(value) => { setEndTime(value); setValidationError('') }} />
             <label className="form-field"><span>Remark</span><input className="form-input" name="remark" required maxLength={2000} placeholder="Remark for overtime" /></label>
-            {validationError && <div className="app-toast app-toast-error" role="alert"><span>{validationError}</span></div>}
+            {validationError && <Toast tone="error" role="alert">{validationError}</Toast>}
             {feedback}
             <div className="form-actions"><button className="primary-button" type="submit" disabled={busy}><Send size={16} /> Submit OT</button></div>
           </form>

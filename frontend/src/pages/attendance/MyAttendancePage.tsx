@@ -4,6 +4,8 @@ import { PageHeader, PagePanel } from '../../components/pages/PageLayout'
 import { formatAttendanceDate, formatAttendanceDateValue, formatAttendanceDay, type AttendanceHistory } from '../../data/Attendance'
 import { useAttendanceData } from './AttendanceData'
 import { AttendanceLogTable } from './AttendanceLogTable'
+import { Toast } from '../../components/pages/Toast'
+import { LoadingState } from '../../components/pages/LoadingState'
 
 const clockFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -40,20 +42,35 @@ function AttendanceClock({ history, reload }: { history: AttendanceHistory; relo
 }
 
 export function MyAttendancePage() {
-  const { data, feedback, busy, save, reload } = useAttendanceData<AttendanceHistory>('/attendance')
-  const clock = (eventType: 'in' | 'out') => save('/attendance/clock', 'POST', { eventType })
+  const { data, feedback, busy, loading, save, reload } = useAttendanceData<AttendanceHistory>('/attendance')
+  const [clockMessage, setClockMessage] = useState('')
+  useEffect(() => {
+    if (!clockMessage) return
+    const timeout = window.setTimeout(() => setClockMessage(''), 5000)
+    return () => window.clearTimeout(timeout)
+  }, [clockMessage])
+  const clock = (eventType: 'in' | 'out') => {
+    setClockMessage('')
+    if (eventType === 'out' && !data?.clockedIn) {
+      setClockMessage('Please clock in first before clocking out.')
+      return
+    }
+    void save('/attendance/clock', 'POST', { eventType })
+  }
 
   return (
     <main className="page-content attendance-my-page">
-      <PageHeader eyebrow="ATTENDANCE" title="My Attendance" description="Clock in or out and review every attendance event from the current week." />
+      <PageHeader title="My Attendance" description="Clock in or out and review every attendance event from the current week." />
       {feedback}
+      {clockMessage && <Toast tone="error" role="alert">{clockMessage}</Toast>}
+      {!data && loading && <PagePanel title="Attendance" description="Your clock activity and this week’s records."><LoadingState /></PagePanel>}
       {data && <>
         <PagePanel title="Clock actions" description={`Week of ${formatAttendanceDate(data.startDate)} to ${formatAttendanceDate(data.endDate)}.`}>
           <div className="attendance-clock-panel">
             <AttendanceClock key={data.serverNow} history={data} reload={reload} />
             <div className="attendance-clock-actions">
               <button className="primary-button" type="button" aria-label="Clock In" disabled={busy || data.clockedIn} onClick={() => clock('in')}><Clock3 size={16} /> Clock In</button>
-              <button className="outline-button" type="button" aria-label="Clock Out" disabled={busy || !data.clockedIn} onClick={() => clock('out')}><Clock3 size={16} /> Clock Out</button>
+              <button className="primary-button attendance-clock-out-button" type="button" aria-label="Clock Out" disabled={busy} onClick={() => clock('out')}><Clock3 size={16} /> Clock Out</button>
             </div>
           </div>
         </PagePanel>

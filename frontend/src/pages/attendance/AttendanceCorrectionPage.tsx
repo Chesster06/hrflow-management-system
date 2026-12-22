@@ -114,7 +114,7 @@ export function AttendanceCorrectionPage() {
 
   return (
     <main className="page-content">
-      <PageHeader eyebrow="ATTENDANCE" title="Attendance Correction" description="Request a correction for Clock In and Clock Out together." />
+      <PageHeader title="Attendance Correction" description="Request a correction for Clock In and Clock Out together." />
       {history.feedback}
       {!selectedRecord && corrections.feedback}
       {period && <PagePanel

@@ -10,10 +10,6 @@ export type RequestQueue = {
 
 export type Notification = { id: string; message: string; page: string; createdAt: string }
 
-export function inWorkspaceTransaction<T>(operation: () => T): T {
-  return database.transaction(operation)()
-}
-
 export function readPendingQueueCount(queue: RequestQueue) {
   return database.prepare(`
     SELECT count(*) AS total, max(created_at) AS latest FROM ${queue.table} WHERE status='pending'
@@ -41,19 +37,8 @@ export function readDashboardSnapshot(employeeId: string, workDate: string) {
     SELECT event_type AS type, substr(event_time,1,5) AS time FROM attendance_events
     WHERE employee_id=? AND work_date=? ORDER BY sequence DESC LIMIT 5
   `).all(employeeId, workDate)
-  const announcements = database.prepare(`
-    SELECT id,message,created_at AS createdAt FROM announcements ORDER BY created_at DESC,rowid DESC LIMIT 5
-  `).all()
   const activity = database.prepare(`
     SELECT id,action,module,created_at AS createdAt FROM audit_log WHERE employee_id=? ORDER BY id DESC LIMIT 5
   `).all(employeeId)
-  return { attendance, announcements, activity }
-}
-
-export function insertAnnouncement(id: string, message: string, authorId: string) {
-  database.prepare('INSERT INTO announcements(id,message,author_id) VALUES (?,?,?)').run(id, message, authorId)
-}
-
-export function deleteAnnouncement(id: string): boolean {
-  return Boolean(database.prepare('DELETE FROM announcements WHERE id=?').run(id).changes)
+  return { attendance, activity }
 }

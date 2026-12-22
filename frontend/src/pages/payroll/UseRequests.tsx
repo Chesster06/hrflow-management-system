@@ -3,6 +3,7 @@ import { api } from '../../api/Api'
 import type { LeaveRequest, LeaveSubmission } from '../../config/LeaveTypes'
 import type { ClaimSubmission, ReimbursementClaim } from '../../data/ReimbursementClaims'
 import { encodeFiles } from '../../utils/FileAttachments'
+import { Toast } from '../../components/pages/Toast'
 import type { Decision, OvertimeRequest, OvertimeSubmission } from './RequestTypes'
 
 type Records = { leave: LeaveRequest; reimbursement: ReimbursementClaim; overtime: OvertimeRequest }
@@ -62,7 +63,7 @@ export function useRequests<K extends keyof Records>(kind: K, mode: 'history' | 
       setLoadError('')
       setSaveError('')
       setConfirmation('')
-    }, confirmation ? 4000 : 6000)
+    }, 5000)
     return () => window.clearTimeout(timeout)
   }, [loadError, saveError, confirmation])
 
@@ -101,19 +102,16 @@ export function useRequests<K extends keyof Records>(kind: K, mode: 'history' | 
 
   const requestError = loadError || saveError
   const feedback = requestError ? (
-    <div role="alert" className="app-toast app-toast-error">
-      <span>{requestError}</span>
-      {(loadError || mode === 'review') && (
+    <Toast tone="error" role="alert" action={(loadError || mode === 'review') ? (
         <button type="button" className="app-toast-action" onClick={() => {
           setSaveError('')
           setAttempt((attemptCount) => attemptCount + 1)
         }}>Reload</button>
-      )}
-    </div>
+      ) : undefined}>{requestError}</Toast>
   ) : loading || saving ? (
-    <div role="status" className="app-toast app-toast-info">{loading ? 'Loading requests…' : 'Saving…'}</div>
+    <Toast tone="info" autoDismiss={false}>{loading ? 'Loading requests…' : 'Saving…'}</Toast>
   ) : confirmation ? (
-    <div role="status" className="app-toast app-toast-success">{confirmation}</div>
+    <Toast tone="success">{confirmation}</Toast>
   ) : null
 
   function revokeRequest(requestId: string) {

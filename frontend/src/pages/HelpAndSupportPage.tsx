@@ -20,7 +20,6 @@ export function HelpAndSupportPage() {
   return (
     <main className="page-content help-page">
       <section className="help-hero" aria-labelledby="help-title">
-        <span className="help-eyebrow">HELP CENTER</span>
         <h1 id="help-title">How can we help?</h1>
         <p>Search our guides, start with the basics, or find an answer to your question.</p>
         <label className="help-search">

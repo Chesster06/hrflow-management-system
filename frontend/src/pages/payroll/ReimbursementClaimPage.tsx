@@ -26,7 +26,7 @@ export function ReimbursementClaimPage({ onSubmitted }: { onSubmitted: () => voi
 
   return (
     <main className="page-content">
-      <PageHeader eyebrow={page.eyebrow} title={page.title} description={page.description} />
+      <PageHeader title={page.title} description={page.description} />
       <div className="page-columns page-columns-single">
         <PagePanel title="Submit reimbursement" description="Add a claim for an approved business expense.">
           <form className="form-grid form-grid-single" onSubmit={handleSubmit}>

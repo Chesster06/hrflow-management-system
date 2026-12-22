@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../api/Api'
+import { Toast } from '../../components/pages/Toast'
 
 export function attendanceError(error: unknown) {
   return error instanceof Error ? error.message : 'Unable to reach the attendance service.'
@@ -33,7 +34,7 @@ export function useAttendanceData<T>(path: string) {
 
   useEffect(() => {
     if (!saveError) return
-    const timeout = window.setTimeout(() => setSaveError(''), 6000)
+    const timeout = window.setTimeout(() => setSaveError(''), 5000)
     return () => window.clearTimeout(timeout)
   }, [saveError])
 
@@ -54,10 +55,8 @@ export function useAttendanceData<T>(path: string) {
   }
 
   const feedback = loadError || saveError ? (
-    <div className="app-toast app-toast-error" role="alert">
-      <span>{loadError || saveError}</span>
-    </div>
-  ) : loading && !data ? <p className="attendance-empty-state" role="status">Loading…</p> : null
+    <Toast tone="error" role="alert">{loadError || saveError}</Toast>
+  ) : null
 
-  return { data, feedback, reload, save, saving, busy: saving || loading || Boolean(loadError), clearError: () => setSaveError('') }
+  return { data, feedback, reload, save, saving, loading, busy: saving || loading || Boolean(loadError), clearError: () => setSaveError('') }
 }

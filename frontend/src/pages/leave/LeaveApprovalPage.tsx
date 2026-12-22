@@ -62,7 +62,7 @@ export function LeaveApprovalPage({ employeeId }: { employeeId: string }) {
 
   return (
     <main className="page-content">
-      <PageHeader eyebrow={page.eyebrow} title={page.title} description={page.description} />
+      <PageHeader title={page.title} description={page.description} />
       {feedback}
       <PagePanel title="Leave approval queue" description="Approve or reject leave requests from all employees and leave types.">
         <div className="filter-bar">

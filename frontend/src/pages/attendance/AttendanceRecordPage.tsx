@@ -103,7 +103,7 @@ export function AttendanceRecordPage({ employee }: { employee: Employee }) {
 
   return (
     <main className="page-content">
-      <PageHeader eyebrow="ATTENDANCE" title="Attendance Record" description="Set the attendance period and preview the attendance report." />
+      <PageHeader title="Attendance Record" description="Set the attendance period and preview the attendance report." />
       <section className="attendance-report-screen-card">
         <form className="attendance-report-controls" onSubmit={submitAttendanceReport}>
           <label className="form-field"><span>Date From</span><input className="form-input" name="recordStartDate" type="date" required disabled={loading} value={startDate} onChange={(event) => setStartDate(event.target.value)} /></label>

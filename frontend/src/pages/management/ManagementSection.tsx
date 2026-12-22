@@ -65,7 +65,7 @@ function Directory({ page, employee, allowedPages, onNavigate, onEmployeeUpdated
             <ManagementError error={error} />
             <button type="button" className="outline-button" onClick={() => setReload(reload + 1)}>Retry</button>
           </div>
-        ) : <LoadingState label="Loading directory…" />}
+        ) : <LoadingState />}
       </main>
     )
   }

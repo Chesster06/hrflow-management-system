@@ -6,6 +6,7 @@ import { StatusIndicator } from '../../components/pages/StatusIndicator'
 import { pageDefinitions } from '../../config/PageDefinitions'
 import type { AttendanceRequest, ReviewDecision } from '../../data/Attendance'
 import { useAttendanceData } from './AttendanceData'
+import { LoadingState } from '../../components/pages/LoadingState'
 
 type ReviewQueueProps<T> = {
   kind: 'correction' | 'remote-attendance'
@@ -23,7 +24,7 @@ export function AttendanceReviewQueue<T extends AttendanceRequest>({ kind, heade
   const description = remote
     ? 'Approve or reject attendance requests submitted outside the office area.'
     : 'Accept or reject a correction after reviewing the original and proposed Clock In and Clock Out.'
-  const { data, feedback, busy, save } = useAttendanceData<T[]>(path + '/review')
+  const { data, feedback, busy, loading, save } = useAttendanceData<T[]>(path + '/review')
   const [selected, setSelected] = useState<T | null>(null)
   const [active, setActive] = useState<'pending' | 'settled'>('pending')
   const sections = {
@@ -46,9 +47,9 @@ export function AttendanceReviewQueue<T extends AttendanceRequest>({ kind, heade
 
   return (
     <main className="page-content">
-      <PageHeader eyebrow={page.eyebrow} title={page.title} description={page.description} />
+      <PageHeader title={page.title} description={page.description} />
       {feedback}
-      {data && <PagePanel title={label + ' queue'} description={description}>
+      {loading ? <PagePanel title={label + ' queue'} description={description}><LoadingState /></PagePanel> : data && <PagePanel title={label + ' queue'} description={description}>
         <div className={`leave-approval-tabs ${kind}-approval-tabs`} role="tablist" aria-label={label + ' request sections'}>
           {(['pending', 'settled'] as const).map(section => (
             <button key={section} className={`leave-approval-tab${active === section ? ' is-active' : ''}`}

@@ -4,13 +4,14 @@ import { useState, type FormEvent } from 'react'
 import { PageHeader, PagePanel } from '../../components/pages/PageLayout'
 import { StatusIndicator } from '../../components/pages/StatusIndicator'
 import { useAttendanceData } from './AttendanceData'
+import { LoadingState } from '../../components/pages/LoadingState'
 import { pageDefinitions } from '../../config/PageDefinitions'
 import { formatAttendanceDate } from '../../data/Attendance'
 import type { RemoteAttendanceRequest, RemoteAttendanceSubmission } from '../../data/RemoteAttendance'
 import { formatMalaysiaTimestamp } from '../../utils/DateFormat'
 
 export function RemoteAttendancePage() {
-  const { data: requests, busy, feedback, save } = useAttendanceData<RemoteAttendanceRequest[]>('/attendance/remote')
+  const { data: requests, busy, loading, feedback, save } = useAttendanceData<RemoteAttendanceRequest[]>('/attendance/remote')
   const page = pageDefinitions['remote-attendance']
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -37,7 +38,7 @@ export function RemoteAttendancePage() {
 
   return (
     <main className="page-content">
-      <PageHeader eyebrow={page.eyebrow} title={page.title} description={page.description} />
+      <PageHeader title={page.title} description={page.description} />
       {feedback}
       <div className="page-columns page-columns-single">
         <PagePanel title="Submit remote attendance" description="Use this request when you need to clock in outside the office area.">
@@ -52,7 +53,7 @@ export function RemoteAttendancePage() {
         </PagePanel>
 
         <PagePanel title="Remote attendance history" description="Review your submitted remote attendance requests and their status.">
-          {requests && (requests.length > 0 ? (
+          {loading ? <LoadingState /> : requests && (requests.length > 0 ? (
             <div className="table-wrapper">
               <DataTable className="data-table remote-attendance-table">
                 <thead><tr><th>Date</th><th>Time</th><th>Remark</th><th>Status</th><th>Action</th></tr></thead>

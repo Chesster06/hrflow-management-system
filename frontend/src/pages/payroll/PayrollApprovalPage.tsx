@@ -166,7 +166,7 @@ export function PayrollApprovalPage(props: PayrollApprovalPageProps) {
 
   return (
     <main className="page-content">
-      <PageHeader eyebrow={page.eyebrow} title={page.title} description={page.description} />
+      <PageHeader title={page.title} description={page.description} />
       {feedback}
       <div className="summary-grid">
         <SummaryCard label="Pending approval" value={String(pendingRequests.length)} detail="Awaiting review" />

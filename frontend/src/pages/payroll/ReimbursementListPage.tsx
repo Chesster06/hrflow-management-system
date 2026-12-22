@@ -24,7 +24,7 @@ export function ReimbursementListPage() {
 
   return (
     <main className="page-content">
-      <PageHeader eyebrow={page.eyebrow} title={page.title} description={page.description} />
+      <PageHeader title={page.title} description={page.description} />
       {feedback}
       <PagePanel title="Reimbursement list" description="Review your own reimbursement submissions in one place.">
         <form className="filter-bar" onSubmit={(event) => {

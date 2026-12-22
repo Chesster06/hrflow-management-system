@@ -35,7 +35,7 @@ export function LeaveRequestPage({ leaveType }: { leaveType: LeaveType }) {
 
   return (
     <main className="page-content">
-      <PageHeader eyebrow={page.eyebrow} title={page.title} description={page.description} />
+      <PageHeader title={page.title} description={page.description} />
       <div className="page-columns page-columns-single">
         <PagePanel title={`Request ${definition.label}`} description={definition.panelDescription}>
           <form className="form-grid form-grid-single" onSubmit={handleSubmit}>

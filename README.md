@@ -37,7 +37,7 @@ A responsive human resource management system for employee records, attendance, 
 
 ### Reports & Workspace
 - Review employee, attendance, leave, payroll, overtime, and reimbursement reports.
-- Use dashboard summaries and workspace updates to follow recent HR activity.
+- Open everyday HR tasks, check today's attendance, and review pending requests and recent activity from the dashboard.
 - Access the responsive interface on desktop and mobile screens.
 
 ---

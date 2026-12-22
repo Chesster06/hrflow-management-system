@@ -32,6 +32,9 @@ export function EmployeeProfilePage({ employee, onEmployeeUpdated, onEditStateCh
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const departmentName = employee.department.trim()
+  const hasDepartment = departmentName.length > 0 && departmentName.toLowerCase() !== 'unassigned'
+  const departmentLabel = hasDepartment ? departmentName : 'No Department'
   const accessLabel = { active: 'Active', pending: 'Pending', 'access-revoked': 'Access revoked' }[accessStatus(employee)]
   const refreshEmployee = useEffectEvent(onEmployeeUpdated)
 
@@ -88,12 +91,12 @@ export function EmployeeProfilePage({ employee, onEmployeeUpdated, onEditStateCh
   return (
     <main className="page-content employee-profile-page">
       <section className="employee-profile-card" aria-labelledby="employee-profile-card-title">
-        <div className="employee-profile-cover"><span>EMPLOYEE PROFILE</span></div>
+        <div className="employee-profile-cover"><h1>Employee Profile</h1></div>
         <div className="employee-profile-hero">
           <div className="employee-profile-avatar"><UserRound size={34} /></div>
           <div className="employee-profile-identity">
             <h2 id="employee-profile-card-title">{employee.name}</h2>
-            <p>{employee.position} <span>•</span> {employee.department}</p>
+            <p>{employee.position} <span>•</span> {departmentLabel}</p>
           </div>
           <div className="employee-profile-edit-actions">
             {draft ? (
@@ -118,7 +121,7 @@ export function EmployeeProfilePage({ employee, onEmployeeUpdated, onEditStateCh
               <div className="employee-profile-detail-list">
                 <Detail label="Employee ID" value={employee.id} />
                 <Detail label="Full name" value={employee.name} />
-                <Detail label="Department" value={employee.department} />
+                <Detail label="Department" value={departmentLabel} />
                 <Detail label="Position" value={employee.position} />
               </div>
             </section>
@@ -159,7 +162,7 @@ export function EmployeeProfilePage({ employee, onEmployeeUpdated, onEditStateCh
             <section className="employee-profile-section" aria-labelledby="work-details-title">
               <div className="employee-profile-section-heading"><h3 id="work-details-title">Work details</h3><span>Current assignment</span></div>
               <div className="employee-profile-detail-list">
-                <Detail label="Department" value={employee.department} />
+                <Detail label="Department" value={departmentLabel} />
                 <Detail label="Position" value={employee.position} />
                 <Detail label="Employment type" value={employee.employmentType} />
                 <Detail label="Work location" value={employee.workLocation} />

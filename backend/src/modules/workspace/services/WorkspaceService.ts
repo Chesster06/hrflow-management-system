@@ -1,8 +1,6 @@
-import { randomUUID } from 'node:crypto'
-import { ApiError, hasPermission, localDate, type AuthenticatedUser } from '../../../shared/Access.js'
+import { hasPermission, localDate, type AuthenticatedUser } from '../../../shared/Access.js'
 import {
-  deleteAnnouncement, inWorkspaceTransaction, insertAnnouncement, listRecentPayslipNotifications,
-  listSettledRequestNotifications, readDashboardSnapshot, readPendingQueueCount,
+  listRecentPayslipNotifications, listSettledRequestNotifications, readDashboardSnapshot, readPendingQueueCount,
   type Notification, type RequestQueue,
 } from '../repositories/WorkspaceRepository.js'
 
@@ -32,21 +30,6 @@ export function getNotifications(currentUser: AuthenticatedUser) {
 }
 
 export function getDashboard(currentUser: AuthenticatedUser) {
-  return { ...readDashboardSnapshot(currentUser.id, localDate()), pending: pendingReviews(currentUser) }
-}
-
-export function postAnnouncement(message: string, authorId: string, afterCreated: (id: string) => void): string {
-  const announcementId = randomUUID()
-  return inWorkspaceTransaction(() => {
-    insertAnnouncement(announcementId, message, authorId)
-    afterCreated(announcementId)
-    return announcementId
-  })
-}
-
-export function removeAnnouncement(announcementId: string, afterDeleted: () => void) {
-  inWorkspaceTransaction(() => {
-    if (!deleteAnnouncement(announcementId)) throw new ApiError(404, 'Announcement no longer exists.')
-    afterDeleted()
-  })
+  const today = localDate()
+  return { today, ...readDashboardSnapshot(currentUser.id, today), pending: pendingReviews(currentUser) }
 }

@@ -7,6 +7,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { LoginPage } from './pages/LoginPage'
 import { PageRouter } from './pages/PageRouter'
 import { LoadingState } from './components/pages/LoadingState'
+import { Toast } from './components/pages/Toast'
 import type { PageKey } from './types/PageTypes'
 import { api, setActiveEmployee, type Session } from './api/Api'
 import type { Employee } from './types/EmployeeTypes'
@@ -155,12 +156,12 @@ function App() {
 
   if (!page || missing) return <NotFoundPage />
   if (!session) return <main className="page-content">
-    {error ? <div className="app-toast app-toast-error" role="alert"><span>{error}</span><button className="app-toast-action" onClick={() => window.location.reload()}>Retry</button></div>
-      : <LoadingState label="Opening HRFlow…" />}
+    {error ? <Toast tone="error" role="alert" action={<button className="app-toast-action" onClick={() => window.location.reload()}>Retry</button>}>{error}</Toast>
+      : <LoadingState />}
   </main>
   if (!session.employee) return <LoginPage setupRequired={session.setupRequired} onLogin={value => { setError(''); setSession(value) }} />
   return <>
-    {error && <div className="app-toast app-toast-error" role="alert"><span>{error}</span></div>}
+    {error && <Toast tone="error" role="alert">{error}</Toast>}
     <Workspace
       key={session.employee.id}
       employee={session.employee}
