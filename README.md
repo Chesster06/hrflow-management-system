@@ -143,6 +143,8 @@ Open [http://localhost:4000](http://localhost:4000). Both app instances share th
 
 The SQLite database is stored in the `hrflow-data` named volume. Stop the stack with `docker compose down`; the database stays in the volume. `docker compose down -v` removes the volume and its database.
 
+Fresh databases are initialized from one consolidated schema baseline. Existing databases at migration version 016 keep their data and skip initialization. Databases on earlier migration versions must be upgraded with the previous migration release first.
+
 To create a database backup inside the volume, run:
 
 ```powershell
