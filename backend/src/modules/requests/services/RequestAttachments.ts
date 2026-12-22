@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { database } from '../database/Database.js'
-import { ApiError, hasPermission, type AuthenticatedUser } from './Access.js'
+import { ApiError, hasPermission, type AuthenticatedUser } from '../../../shared/Access.js'
+import { findAccessibleAttachment, insertRequestAttachment } from '../repositories/RequestAttachmentRepository.js'
 
 const maxFileBytes = 5 * 1024 * 1024
 const maxTotalBytes = 10 * 1024 * 1024
@@ -34,10 +34,6 @@ function matchesFileType(file: z.infer<typeof attachment>, bytes: Buffer) {
 }
 
 export function saveAttachments(parent: { leaveId: string } | { claimId: string }, files: z.infer<typeof attachments>) {
-  const insert = database.prepare(`
-    INSERT INTO request_attachments (id, leave_id, claim_id, name, mime_type, content)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `)
   let totalBytes = 0
   for (const file of files) {
     const bytes = Buffer.from(file.base64, 'base64')
@@ -48,23 +44,14 @@ export function saveAttachments(parent: { leaveId: string } | { claimId: string 
     if (bytes.toString('base64') !== file.base64 || !matchesFileType(file, bytes)) {
       throw new ApiError(400, 'Attach a valid PDF, JPEG or PNG with a matching filename.')
     }
-    insert.run(randomUUID(), 'leaveId' in parent ? parent.leaveId : null,
-      'claimId' in parent ? parent.claimId : null, file.name, file.type, bytes)
+    insertRequestAttachment({ id: randomUUID(), leaveId: 'leaveId' in parent ? parent.leaveId : null,
+      claimId: 'claimId' in parent ? parent.claimId : null, name: file.name, type: file.type, content: bytes })
   }
 }
 
 export function readAttachment(currentUser: AuthenticatedUser, attachmentId: string) {
-  const file = database.prepare(`
-    SELECT a.name, a.mime_type AS type, a.content
-    FROM request_attachments a
-    LEFT JOIN leave_requests l ON l.id = a.leave_id
-    LEFT JOIN reimbursement_claims c ON c.id = a.claim_id
-    WHERE a.id = ? AND (
-      (l.id IS NOT NULL AND (l.employee_id = ? OR ?))
-      OR (c.id IS NOT NULL AND (c.employee_id = ? OR ?))
-    )
-  `).get(attachmentId, currentUser.id, Number(hasPermission(currentUser, 'leave-approval')), currentUser.id, Number(hasPermission(currentUser, 'reimbursement-approval'))) as
-    { name: string; type: string; content: Buffer } | undefined
+  const file = findAccessibleAttachment(attachmentId, currentUser.id,
+    hasPermission(currentUser, 'leave-approval'), hasPermission(currentUser, 'reimbursement-approval'))
   if (!file) throw new ApiError(404, 'Attachment not found.')
   return file
 }

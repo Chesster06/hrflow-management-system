@@ -1,7 +1,10 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
-import { database } from '../database/Database.js'
-import { ApiError, localDate } from './Access.js'
+import { ApiError, localDate } from '../../../shared/Access.js'
+import {
+  anyEmployeesExist, deleteSetting, findEmployeeAccount, insertSettingIfMissing,
+  listEmployeePermissions, readSetting,
+} from '../repositories/AuthRepository.js'
 
 export const standardPages = [
   'employee-profile',
@@ -45,31 +48,11 @@ export async function passwordMatches(password: string, stored?: string) {
 }
 
 export function permissionsFor(employeeId: string) {
-  return database.prepare(`
-    SELECT dp.page
-    FROM department_permissions dp
-    JOIN employees e ON e.department_id = dp.department_id
-    WHERE e.id = ?
-    ORDER BY dp.page
-  `).pluck().all(employeeId) as string[]
+  return listEmployeePermissions(employeeId)
 }
 
 export function readEmployee(employeeId: string) {
-  const employee = database.prepare(`
-    SELECT e.id, e.name, e.email, e.phone, e.role, e.nationality, e.position, e.disabled,
-      COALESCE(e.department_id,'') AS departmentId, COALESCE(d.name,'Unassigned') AS department,
-      e.employment_type AS employmentType,
-      e.start_date AS startDate, e.end_date AS endDate, e.work_location AS workLocation,
-      e.work_schedule AS workSchedule, COALESCE(e.manager_id,'') AS managerId,
-      COALESCE(m.name,'') AS managerName, e.updated_at AS updatedAt
-    FROM employees e LEFT JOIN departments d ON d.id=e.department_id
-    LEFT JOIN employees m ON m.id=e.manager_id WHERE e.id=?
-  `).get(employeeId) as {
-    id: string; name: string; email: string; phone: string; role: 'admin' | 'employee'; nationality: string
-    position: string; disabled: number; departmentId: string; department: string; employmentType: string
-    startDate: string; endDate: string; workLocation: string; workSchedule: string
-    managerId: string; managerName: string; updatedAt: string
-  } | undefined
+  const employee = findEmployeeAccount(employeeId)
   if (!employee) throw new ApiError(404, 'Employee not found.')
   return { ...employee, disabled: Boolean(employee.disabled), permissions: permissionsFor(employeeId) }
 }
@@ -80,20 +63,17 @@ export function accessAllowed(account: { disabled: number; start_date: string; e
 }
 
 export function setupRequired() {
-  return !database.prepare('SELECT 1 FROM employees LIMIT 1').get()
+  return !anyEmployeesExist()
 }
 
 export function getOrCreateSetupCode() {
   if (!setupRequired()) return undefined
 
   const setupCode = randomBytes(12).toString('hex')
-  database.prepare('INSERT OR IGNORE INTO system_settings (key, value) VALUES (?, ?)')
-    .run(firstAdministratorSetupCodeKey, setupCode)
-
-  return database.prepare('SELECT value FROM system_settings WHERE key = ?')
-    .pluck().get(firstAdministratorSetupCodeKey) as string | undefined
+  insertSettingIfMissing(firstAdministratorSetupCodeKey, setupCode)
+  return readSetting(firstAdministratorSetupCodeKey)
 }
 
 export function clearSetupCode() {
-  database.prepare('DELETE FROM system_settings WHERE key = ?').run(firstAdministratorSetupCodeKey)
+  deleteSetting(firstAdministratorSetupCodeKey)
 }

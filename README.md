@@ -55,6 +55,31 @@ A responsive human resource management system for employee records, attendance, 
 
 ---
 
+## Architecture
+
+HRFlow uses a modular monolith: the API runs as one application, while backend code is grouped by HR domain. Each domain keeps HTTP routes, business services, and database repositories together.
+
+```text
+backend/src/
+├── modules/
+│   ├── attendance/       routes, services, repositories
+│   ├── auth/             routes, services, repositories
+│   ├── management/       routes, services, repositories
+│   ├── payroll/          routes, services, repositories
+│   ├── reports/          routes, services, repositories
+│   ├── requests/         routes, services, repositories
+│   ├── system/           routes, controllers, services, models
+│   └── workspace/        routes, services, repositories
+├── shared/               authentication context, permission checks, audit logging
+├── middleware/           request handling and error responses
+├── database/             SQLite connection, baseline, migrations, backup
+└── routes/               API composition across domain modules
+```
+
+Requests flow from the React client through Express routes, into domain services, and then into repositories for SQLite access. Shared authentication and permission checks apply across modules. In Docker, NGINX forwards API and web traffic to the HRFlow application instances.
+
+---
+
 ## Quick Start
 
 ### Prerequisites

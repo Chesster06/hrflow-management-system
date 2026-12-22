@@ -1,9 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { Router, type Request } from 'express'
 import { z } from 'zod'
-import { database } from '../database/Database.js'
-import { getAuthenticatedUser, ApiError, audit, hasPermission, requirePermission } from '../services/Access.js'
-import { grantablePages, hashPassword, passwordSchema, readEmployee, standardPages } from '../services/Accounts.js'
+import { getAuthenticatedUser, ApiError, audit, hasPermission, requirePermission } from '../../../shared/Access.js'
+import { grantablePages, hashPassword, passwordSchema, readEmployee, standardPages } from '../../auth/services/Accounts.js'
+import {
+  departmentHasEmployees, departmentNameOrCodeExists, deleteDepartment, employeeExists, findDepartment,
+  findEmployeeIds, inManagementTransaction, listAuditEntries, listAuditModules, listDepartmentOptions,
+  listDepartments, listEmployeeOptions, listEmployeesForPermissionOptions, saveDepartmentRecord,
+  type DepartmentRecord,
+} from '../repositories/ManagementRepository.js'
 import {
   canManageMembers, createEmployee, deleteEmployee, prepareEmployee, readDepartmentPermissions,
   replaceDepartmentPermissions, resetPassword, updateEmployee, updateProfile,
@@ -12,11 +17,11 @@ import {
 const router = Router()
 
 function change<T>(request: Request, action: string, targetId: string, write: () => T, module = 'Management') {
-  return database.transaction(() => {
+  return inManagementTransaction(() => {
     const updatedValue = write()
     audit(request, action, module, targetId)
     return updatedValue
-  }).immediate()
+  })
 }
 
 router.get('/profile', (request, response) => {
@@ -35,10 +40,9 @@ router.get('/management/options/:page', (request, response) => {
   const managementPage = directoryPage.parse(request.params.page)
   requirePermission(currentUser, managementPage)
   const people = managementPage === 'all-employees' ? [] : managementPage === 'manage-permissions'
-    ? database.prepare("SELECT id, name, department_id AS departmentId FROM employees WHERE role='employee' ORDER BY name COLLATE NOCASE, id").all()
-    : database.prepare('SELECT id, name FROM employees ORDER BY name COLLATE NOCASE, id').all()
+    ? listEmployeesForPermissionOptions() : listEmployeeOptions()
   const departments = managementPage === 'create-department' || managementPage === 'all-departments' ? [] :
-    database.prepare('SELECT id, name, code FROM departments ORDER BY name COLLATE NOCASE').all() as { id: string }[]
+    listDepartmentOptions()
   response.json({
     people,
     departments: departments.map(department => managementPage === 'manage-permissions'
@@ -56,21 +60,7 @@ const employeeDirectoryQuery = z.strictObject({
 router.get('/employees', (request, response) => {
   requirePermission(getAuthenticatedUser(request), 'all-employees')
   const query = employeeDirectoryQuery.parse(request.query)
-  const filters = ['1=1']
-  const queryParameters: Record<string, string> = {}
-  if (query.search) {
-    filters.push("lower(name || ' ' || id || ' ' || email || ' ' || position) LIKE lower(@search)")
-    queryParameters.search = `%${query.search}%`
-  }
-  if (query.departmentId) {
-    filters.push('department_id=@departmentId')
-    queryParameters.departmentId = query.departmentId
-  }
-  if (query.status === 'active') filters.push("disabled=0 AND (start_date='' OR start_date<=date('now')) AND (end_date='' OR end_date>=date('now'))")
-  if (query.status === 'pending') filters.push("start_date>date('now')")
-  if (query.status === 'revoked') filters.push("disabled=1 OR (end_date<>'' AND end_date<date('now'))")
-  const employeeIds = database.prepare(`SELECT id FROM employees WHERE ${filters.join(' AND ')} ORDER BY name COLLATE NOCASE, id`)
-    .pluck().all(queryParameters) as string[]
+  const employeeIds = findEmployeeIds(query)
   response.json(employeeIds.map(readEmployee))
 })
 
@@ -128,27 +118,23 @@ const departmentFields = z.strictObject({
   description: z.string().trim().max(1000),
 })
 type Department = z.infer<typeof departmentFields> & { id: string }
-const departmentSelect = 'SELECT id, name, code, head_id AS headId, description FROM departments'
 
 function saveDepartment(department: Department, create: boolean) {
   const { id: departmentId, headId, name, code } = department
-  if (headId && !database.prepare('SELECT 1 FROM employees WHERE id=?').get(headId)) {
+  if (headId && !employeeExists(headId)) {
     throw new ApiError(400, 'Select an existing employee as department head.')
   }
-  if (database.prepare('SELECT 1 FROM departments WHERE (name=? OR code=?) AND id<>?').get(name, code, departmentId)) {
+  if (departmentNameOrCodeExists(name, code, departmentId)) {
     throw new ApiError(409, 'That department name or code is already in use.')
   }
-  database.prepare(create
-    ? 'INSERT INTO departments(id,name,code,head_id,description) VALUES (@id,@name,@code,@headId,@description)'
-    : 'UPDATE departments SET name=@name,code=@code,head_id=@headId,description=@description WHERE id=@id'
-  ).run(department)
+  saveDepartmentRecord(department, create)
   return department
 }
 
 router.get('/departments', (request, response) => {
   const currentUser = getAuthenticatedUser(request)
   requirePermission(currentUser, 'all-departments')
-  const departments = database.prepare(departmentSelect + ' ORDER BY name COLLATE NOCASE').all() as Department[]
+  const departments = listDepartments()
   response.json(departments.map(department => ({
     ...department,
     permissions: hasPermission(currentUser, 'manage-permissions') ? readDepartmentPermissions(department.id) : undefined,
@@ -171,7 +157,7 @@ router.patch('/departments/:id', (request, response) => {
   const fields = departmentFields.partial().parse(request.body)
   if (!Object.keys(fields).length) throw new ApiError(400, 'Enter department details to update.')
   response.json(change(request, 'Updated department', id, () => {
-    const existingDepartment = database.prepare(departmentSelect + ' WHERE id=?').get(id) as Department | undefined
+    const existingDepartment = findDepartment(id)
     if (!existingDepartment) throw new ApiError(404, 'Department not found.')
     return saveDepartment({ ...existingDepartment, ...fields }, false)
   }))
@@ -185,10 +171,10 @@ router.delete('/departments/:id', (request, response) => {
     if (currentUser.role !== 'admin' && readDepartmentPermissions(id).length) {
       throw new ApiError(403, 'Ask an administrator to remove the permissions before deleting this department.')
     }
-    if (database.prepare('SELECT 1 FROM employees WHERE department_id=?').get(id)) {
+    if (departmentHasEmployees(id)) {
       throw new ApiError(409, 'Move all employees to another department before deleting this one.')
     }
-    if (!database.prepare('DELETE FROM departments WHERE id=?').run(id).changes) {
+    if (!deleteDepartment(id)) {
       throw new ApiError(404, 'Department not found.')
     }
   })
@@ -205,15 +191,8 @@ const auditQuery = z.strictObject({
 router.get('/audit-log', (request, response) => {
   requirePermission(getAuthenticatedUser(request), 'audit-trail')
   const { search, module, before, limit } = auditQuery.parse(request.query)
-  const entries = database.prepare(`
-    SELECT a.id, a.created_at AS createdAt, a.employee_id AS employeeId, e.name AS employeeName,
-      a.action, a.module, a.target_id AS targetId, a.ip
-    FROM audit_log a JOIN employees e ON a.employee_id=e.id
-    WHERE (@before IS NULL OR a.id < @before) AND (@module='' OR a.module=@module)
-      AND (@search='' OR instr(lower(e.name || ' ' || e.id || ' ' || a.action || ' ' || a.target_id), lower(@search)) > 0)
-    ORDER BY a.id DESC LIMIT @count
-  `).all({ search, module, before: before ?? null, count: limit + 1 }) as { id: number }[]
-  const modules = database.prepare('SELECT DISTINCT module FROM audit_log ORDER BY module').pluck().all()
+  const entries = listAuditEntries({ search, module, before: before ?? null, count: limit + 1 })
+  const modules = listAuditModules()
   const nextBefore = entries.length > limit ? entries[limit - 1].id : null
   response.json({ entries: entries.slice(0, limit), modules, nextBefore })
 })

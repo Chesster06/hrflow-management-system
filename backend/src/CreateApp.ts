@@ -9,8 +9,8 @@ import { runMigrations } from './database/RunMigrations.js'
 import { errorHandler } from './middleware/ErrorHandler.js'
 import { notFound } from './middleware/NotFound.js'
 import { requestId } from './middleware/RequestId.js'
-import { getOrCreateSetupCode } from './services/Accounts.js'
-import { ApiError } from './services/Access.js'
+import { getOrCreateSetupCode } from './modules/auth/services/Accounts.js'
+import { ApiError } from './shared/Access.js'
 import apiRoutes from './routes/ApiRoutes.js'
 
 export function createApp(webRoot?: string): Express {

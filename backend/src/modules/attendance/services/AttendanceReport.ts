@@ -1,5 +1,6 @@
-import { database } from '../database/Database.js'
-import { eventsBetween, type DateRange } from './AttendanceService.js'
+import { findNextAttendanceEventType, findPreviousAttendanceEvent, listApprovedOvertimeMinutes } from '../repositories/AttendanceRepository.js'
+import { eventsBetween } from './AttendanceService.js'
+import type { DateRange } from '../repositories/AttendanceRepository.js'
 
 type DailyAttendance = {
   date: string
@@ -39,9 +40,7 @@ export function attendanceReport(employeeId: string, range: DateRange) {
   }
 
   // Include the two boundary events for overnight shifts, without adding scans to the selected period.
-  const previous = database.prepare(`SELECT event_type, work_date, event_time FROM attendance_events
-    WHERE employee_id = ? AND work_date < ? ORDER BY work_date DESC, sequence DESC LIMIT 1`)
-    .get(employeeId, range.startDate) as { event_type: string; work_date: string; event_time: string } | undefined
+  const previous = findPreviousAttendanceEvent(employeeId, range.startDate)
   let open = previous?.event_type === 'in' ? wallTime(previous.work_date, previous.event_time) : null
   for (const event of eventsBetween(employeeId, range)) {
     const row = day(event.date)
@@ -56,14 +55,11 @@ export function attendanceReport(employeeId: string, range: DateRange) {
     }
   }
   if (open !== null) {
-    const next = database.prepare(`SELECT event_type FROM attendance_events
-      WHERE employee_id = ? AND work_date > ? ORDER BY work_date, sequence LIMIT 1`).pluck().get(employeeId, range.endDate)
+    const next = findNextAttendanceEventType(employeeId, range.endDate)
     if (next === 'out') addInterval(open, endExclusive)
   }
 
-  const overtime = database.prepare(`SELECT work_date, SUM(minutes) AS minutes FROM overtime_requests
-    WHERE employee_id = ? AND status = 'approved' AND work_date BETWEEN ? AND ? GROUP BY work_date`)
-    .all(employeeId, range.startDate, range.endDate) as { work_date: string; minutes: number }[]
+  const overtime = listApprovedOvertimeMinutes(employeeId, range)
   for (const overtimeRecord of overtime) day(overtimeRecord.work_date).overtimeMinutes = overtimeRecord.minutes
 
   return [...rows.values()].sort((a, b) => a.date.localeCompare(b.date))

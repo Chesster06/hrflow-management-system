@@ -1,4 +1,4 @@
-import { environment } from '../config/Environment.js'
+import { environment } from '../../../config/Environment.js'
 import { systemModules, type SystemOverview } from '../models/SystemModel.js'
 
 export function getSystemOverview(): SystemOverview {

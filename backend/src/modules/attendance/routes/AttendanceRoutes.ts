@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { getAuthenticatedUser, requirePermission } from '../services/Access.js'
+import { getAuthenticatedUser, requirePermission } from '../../../shared/Access.js'
 import { attendanceReport } from '../services/AttendanceReport.js'
 import {
   attendanceHistory, cancelRemote, decideRequest, getRequests, recordClockEvent, submitCorrection, submitRemote,

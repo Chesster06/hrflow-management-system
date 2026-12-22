@@ -1,7 +1,12 @@
 import { z } from 'zod'
-import { database } from '../database/Database.js'
-import { ApiError, type AuthenticatedUser } from './Access.js'
-import { accessAllowed, grantablePages, hashPassword, managementPages, passwordSchema, readEmployee } from './Accounts.js'
+import { ApiError, type AuthenticatedUser } from '../../../shared/Access.js'
+import { accessAllowed, grantablePages, hashPassword, managementPages, passwordSchema, readEmployee } from '../../auth/services/Accounts.js'
+import {
+  deleteEmployeeAndReferences, deleteEmployeeSessions, departmentExists, employeeEmailInUse,
+  employeeIdOrEmailExists, findDepartmentRecord, findManagerId, insertEmployee,
+  listDepartmentPermissions, replaceDepartmentPermissionRecords, updateEmployeePassword,
+  updateEmployeeProfile, updateEmployeeRecord,
+} from '../repositories/EmployeeRepository.js'
 
 const employeeId = z.string().trim().regex(/^[a-zA-Z0-9_-]{1,32}$/, 'Use up to 32 letters, digits, underscores or hyphens.')
 const text = z.string().trim().min(1).max(120)
@@ -45,17 +50,16 @@ function validateAssignment(employee: Pick<ReturnType<typeof readEmployee>,
   if (employmentType !== 'Permanent' && (!startDate || !endDate || endDate < startDate)) {
     throw new ApiError(400, 'Enter a start date and an end date on or after it.')
   }
-  if (!database.prepare('SELECT 1 FROM departments WHERE id = ?').get(departmentId)) {
+  if (!departmentExists(departmentId)) {
     throw new ApiError(400, 'Select an existing department.')
   }
   if (!managerId) return
-  const managerLookup = database.prepare('SELECT manager_id FROM employees WHERE id = ?').pluck()
   const visitedEmployeeIds = new Set([employeeId])
   let currentManagerId: string | null = managerId
   while (currentManagerId) {
     if (visitedEmployeeIds.has(currentManagerId)) throw new ApiError(400, 'This reporting assignment creates a cycle.')
     visitedEmployeeIds.add(currentManagerId)
-    const nextManagerId = managerLookup.get(currentManagerId) as string | null | undefined
+    const nextManagerId = findManagerId(currentManagerId)
     if (nextManagerId === undefined) throw new ApiError(400, 'Select an existing manager.')
     currentManagerId = nextManagerId
   }
@@ -65,8 +69,8 @@ export function updateProfile(employeeId: string, body: unknown) {
   const fields = personal.partial().parse(body)
   if (!Object.keys(fields).length) throw new ApiError(400, 'Enter profile details to update.')
   const currentEmployee = readEmployee(employeeId)
-  database.prepare('UPDATE employees SET phone=?, nationality=?, updated_at=CURRENT_TIMESTAMP WHERE id=?')
-    .run(fields.phone ?? currentEmployee.phone, fields.nationality ?? currentEmployee.nationality, employeeId)
+  updateEmployeeProfile(employeeId, fields.phone ?? currentEmployee.phone,
+    fields.nationality ?? currentEmployee.nationality)
   return readEmployee(employeeId)
 }
 
@@ -96,15 +100,10 @@ function requireAssignmentAccess(currentUser: AuthenticatedUser, departmentId: s
 export function createEmployee(currentUser: AuthenticatedUser, employee: Awaited<ReturnType<typeof prepareEmployee>>) {
   requireAssignmentAccess(currentUser, employee.departmentId)
   validateAssignment(employee)
-  if (database.prepare('SELECT 1 FROM employees WHERE id=? OR email=?').get(employee.id, employee.email)) {
+  if (employeeIdOrEmailExists(employee.id, employee.email)) {
     throw new ApiError(409, 'That employee ID or work email is already in use.')
   }
-  database.prepare(`
-    INSERT INTO employees (id, name, email, phone, nationality, password_hash, department_id, position,
-      employment_type, start_date, end_date, manager_id, work_location, work_schedule, role)
-    VALUES (@id, @name, @email, @phone, @nationality, @passwordHash, @departmentId, @position,
-      @employmentType, @startDate, @endDate, @managerId, @workLocation, @workSchedule, 'employee')
-  `).run(employee)
+  insertEmployee(employee)
   return readEmployee(employee.id)
 }
 
@@ -122,15 +121,10 @@ export function updateEmployee(currentUser: AuthenticatedUser, employeeId: strin
   if (currentEmployee.role === 'admin' && (!allowed || employee.endDate)) {
     throw new ApiError(409, 'The administrator must retain permanent access.')
   }
-  if (database.prepare('SELECT 1 FROM employees WHERE email=? AND id<>?').get(employee.email, employeeId)) {
+  if (employeeEmailInUse(employee.email, employeeId)) {
     throw new ApiError(409, 'That work email is already in use.')
   }
-  database.prepare(`
-    UPDATE employees SET name=@name, email=@email, phone=@phone, nationality=@nationality,
-      department_id=@departmentId, position=@position, employment_type=@employmentType,
-      start_date=@startDate, end_date=@endDate, manager_id=@managerId, work_location=@workLocation,
-      work_schedule=@workSchedule, disabled=@disabled, updated_at=CURRENT_TIMESTAMP WHERE id=@id
-  `).run({ ...employee, managerId: employee.managerId || null, disabled: Number(employee.disabled) })
+  updateEmployeeRecord({ ...employee, managerId: employee.managerId || null, disabled: Number(employee.disabled) })
   if (!allowed) revokeSessions(employeeId)
   return readEmployee(employeeId)
 }
@@ -144,26 +138,13 @@ export function deleteEmployee(currentUser: AuthenticatedUser, employeeId: strin
 
   // Remove dependent records first because the existing schema keeps employee
   // references for historical records as non-null foreign keys.
-  database.prepare('UPDATE departments SET head_id=NULL WHERE head_id=?').run(employeeId)
-  database.prepare('UPDATE employees SET manager_id=NULL WHERE manager_id=?').run(employeeId)
-  database.prepare('DELETE FROM sessions WHERE employee_id=?').run(employeeId)
-  database.prepare('DELETE FROM audit_log WHERE employee_id=?').run(employeeId)
-  database.prepare('DELETE FROM attendance_corrections WHERE employee_id=? OR reviewer_id=?').run(employeeId, employeeId)
-  database.prepare('DELETE FROM remote_attendance_requests WHERE employee_id=? OR reviewer_id=?').run(employeeId, employeeId)
-  database.prepare('DELETE FROM leave_requests WHERE employee_id=? OR reviewer_id=?').run(employeeId, employeeId)
-  database.prepare('DELETE FROM reimbursement_claims WHERE employee_id=? OR reviewer_id=?').run(employeeId, employeeId)
-  database.prepare('DELETE FROM overtime_requests WHERE employee_id=? OR reviewer_id=?').run(employeeId, employeeId)
-  database.prepare('DELETE FROM attendance_events WHERE employee_id=?').run(employeeId)
-  database.prepare('DELETE FROM payslips WHERE employee_id=? OR published_by=?').run(employeeId, employeeId)
-  database.prepare('DELETE FROM announcements WHERE author_id=?').run(employeeId)
-
-  if (!database.prepare('DELETE FROM employees WHERE id=?').run(employeeId).changes) {
+  if (!deleteEmployeeAndReferences(employeeId)) {
     throw new ApiError(404, 'Employee not found.')
   }
 }
 
 function revokeSessions(employeeId: string) {
-  database.prepare('DELETE FROM sessions WHERE employee_id=?').run(employeeId)
+  deleteEmployeeSessions(employeeId)
 }
 
 export function resetPassword(currentUser: AuthenticatedUser, employeeId: string, passwordHash: string) {
@@ -172,22 +153,16 @@ export function resetPassword(currentUser: AuthenticatedUser, employeeId: string
   if (employee.role === 'admin') {
     throw new ApiError(409, 'Use Settings to change your administrator password.')
   }
-  database.prepare('UPDATE employees SET password_hash=?, updated_at=CURRENT_TIMESTAMP WHERE id=?').run(passwordHash, employeeId)
+  updateEmployeePassword(employeeId, passwordHash)
   revokeSessions(employeeId)
 }
 
 export function readDepartmentPermissions(departmentId: string) {
-  return database.prepare('SELECT page FROM department_permissions WHERE department_id=? ORDER BY page')
-    .pluck().all(departmentId) as string[]
+  return listDepartmentPermissions(departmentId)
 }
 
 export function readDepartment(departmentId: string) {
-  const department = database.prepare(`
-    SELECT id, name, code, head_id AS headId, description
-    FROM departments WHERE id=?
-  `).get(departmentId) as {
-    id: string; name: string; code: string; headId: string | null; description: string
-  } | undefined
+  const department = findDepartmentRecord(departmentId)
   if (!department) throw new ApiError(404, 'Department not found.')
   return { ...department, permissions: readDepartmentPermissions(departmentId) }
 }
@@ -202,9 +177,6 @@ export function replaceDepartmentPermissions(currentUser: AuthenticatedUser, dep
     }
   }
   if (new Set(permissions).size !== permissions.length) throw new ApiError(400, 'Select each page only once.')
-  database.prepare('DELETE FROM department_permissions WHERE department_id=?').run(departmentId)
-  const grant = database.prepare('INSERT INTO department_permissions(department_id, page) VALUES (?,?)')
-  for (const permissionPage of permissions) grant.run(departmentId, permissionPage)
-  database.prepare('UPDATE employees SET updated_at=CURRENT_TIMESTAMP WHERE department_id=?').run(departmentId)
+  replaceDepartmentPermissionRecords(departmentId, permissions)
   return readDepartment(departmentId)
 }
