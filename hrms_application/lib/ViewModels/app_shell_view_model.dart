@@ -15,7 +15,7 @@ class AppShellViewModel extends ChangeNotifier {
 
   void startSplashTimer() {
     _splashTimer?.cancel();
-    _splashTimer = Timer(const Duration(seconds: 5), () {
+    _splashTimer = Timer(const Duration(milliseconds: 900), () {
       _isSplashVisible = false;
       notifyListeners();
     });

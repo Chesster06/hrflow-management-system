@@ -36,13 +36,16 @@ class _DashboardPageState extends State<DashboardPage> {
   bool _isPageLoading = true;
   late DateTime _now;
   Timer? _minuteTimer;
-  Timer? _pageLoadTimer;
+  Timer? _initialPageLoadTimer;
 
   @override
   void initState() {
     super.initState();
     _refreshTime();
-    _pageLoadTimer = Timer(const Duration(milliseconds: 620), _finishPageLoad);
+    _initialPageLoadTimer = Timer(
+      const Duration(milliseconds: 180),
+      _finishPageLoad,
+    );
   }
 
   void _openPage(String page) {
@@ -60,12 +63,11 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _showPage(String page) {
-    _pageLoadTimer?.cancel();
+    _initialPageLoadTimer?.cancel();
     setState(() {
       _selectedTab = page;
-      _isPageLoading = true;
+      _isPageLoading = false;
     });
-    _pageLoadTimer = Timer(const Duration(milliseconds: 620), _finishPageLoad);
   }
 
   void _finishPageLoad() {
@@ -79,10 +81,14 @@ class _DashboardPageState extends State<DashboardPage> {
       seconds: _now.second,
       milliseconds: _now.millisecond,
     );
-    _minuteTimer = Timer(
-      const Duration(minutes: 1) - elapsed,
-      () => setState(_refreshTime),
-    );
+    _minuteTimer = Timer(const Duration(minutes: 1) - elapsed, () {
+      if (!mounted) return;
+      if (_selectedTab == 'Home') {
+        setState(_refreshTime);
+      } else {
+        _refreshTime();
+      }
+    });
   }
 
   void _toggleAttendance() {
@@ -106,7 +112,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void dispose() {
     _minuteTimer?.cancel();
-    _pageLoadTimer?.cancel();
+    _initialPageLoadTimer?.cancel();
     super.dispose();
   }
 
@@ -463,58 +469,61 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _buildQuickAction(String illustrationAsset, String actionLabel) =>
-      InkWell(
-        onTap: actionLabel == 'Attendance'
-            ? () => _openPage('Attendance')
-            : () => widget.onShowToast(
-                '$actionLabel is available in the HRFlow web workspace.',
-              ),
+  Widget _buildQuickAction(
+    String illustrationAsset,
+    String actionLabel,
+  ) => InkWell(
+    onTap: actionLabel == 'Attendance'
+        ? () => _openPage('Attendance')
+        : () => widget.onShowToast(
+            '$actionLabel is available in the HRFlow web workspace.',
+          ),
+    borderRadius: BorderRadius.circular(14),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: Theme.of(context).colorScheme.outlineVariant,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: brandNavy.withValues(alpha: .055),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: Image.asset(
+              'assets/quick_actions/$illustrationAsset',
+              width: 76,
+              height: 76,
+              fit: BoxFit.contain,
+              cacheWidth: (76 * MediaQuery.devicePixelRatioOf(context)).round(),
+              cacheHeight: (76 * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: brandNavy.withValues(alpha: .055),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Image.asset(
-                  'assets/quick_actions/$illustrationAsset',
-                  width: 76,
-                  height: 76,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.medium,
-                  excludeFromSemantics: true,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                AppPreferences.instance.text(actionLabel),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ],
+          const SizedBox(height: 8),
+          Text(
+            AppPreferences.instance.text(actionLabel),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 }
 
 class _SkeletonLoadingPage extends StatelessWidget {

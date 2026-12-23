@@ -116,7 +116,7 @@ class _AppShellViewState extends State<AppShellView> {
           Positioned.fill(
             child: AnimatedOpacity(
               opacity: isSplashVisible ? 0 : 1,
-              duration: const Duration(milliseconds: 520),
+              duration: const Duration(milliseconds: 320),
               curve: Curves.easeInOutCubic,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 320),
@@ -133,7 +133,7 @@ class _AppShellViewState extends State<AppShellView> {
               ignoring: !isSplashVisible,
               child: AnimatedOpacity(
                 opacity: isSplashVisible ? 1 : 0,
-                duration: const Duration(milliseconds: 520),
+                duration: const Duration(milliseconds: 320),
                 curve: Curves.easeInOutCubic,
                 child: const SplashPage(key: ValueKey('splash-page')),
               ),
