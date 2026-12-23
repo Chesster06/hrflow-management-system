@@ -34,9 +34,7 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  Future<void> _submitLogin() async {
-    if (widget.viewModel.isBusy) return;
-
+  void _submitLogin() {
     final employeeId = _employeeIdController.text.trim();
     final password = _passwordController.text;
     final missingFields = [
@@ -48,19 +46,14 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    final employee = await widget.viewModel.signIn(
-      employeeId: employeeId,
-      password: password,
-    );
-    if (!mounted) return;
-
-    if (employee != null) {
-      widget.onAuthenticated(employee);
-      return;
-    }
-
-    widget.onShowToast(
-      widget.viewModel.takeErrorMessage() ?? 'Sign in failed.',
+    // UI preview only: create a local sample profile without authenticating.
+    widget.onAuthenticated(
+      Employee(
+        employeeId: employeeId,
+        name: employeeId.toUpperCase() == 'ADMIN-001'
+            ? 'Administrator'
+            : employeeId,
+      ),
     );
   }
 
@@ -213,9 +206,7 @@ class _LoginPageState extends State<LoginPage> {
                       SizedBox(
                         height: 48,
                         child: FilledButton(
-                          onPressed: widget.viewModel.isBusy
-                              ? null
-                              : _submitLogin,
+                          onPressed: _submitLogin,
                           style: FilledButton.styleFrom(
                             backgroundColor: brandBlue,
                             foregroundColor: Colors.white,
@@ -224,37 +215,12 @@ class _LoginPageState extends State<LoginPage> {
                               borderRadius: BorderRadius.circular(13),
                             ),
                           ),
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 160),
-                            transitionBuilder: (child, animation) =>
-                                FadeTransition(
-                                  opacity: animation,
-                                  child: ScaleTransition(
-                                    scale: Tween<double>(
-                                      begin: .96,
-                                      end: 1,
-                                    ).animate(animation),
-                                    child: child,
-                                  ),
-                                ),
-                            child: widget.viewModel.isBusy
-                                ? const SizedBox(
-                                    key: ValueKey('login-progress'),
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Text(
-                                    key: ValueKey('login-label'),
-                                    'Log in',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                          child: const Text(
+                            'Log in',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),

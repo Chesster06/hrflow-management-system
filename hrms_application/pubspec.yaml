@@ -9,7 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:
@@ -18,3 +17,14 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+  assets:
+    - assets/fonts/OFL.txt
+    - assets/dashboard-skyline.png
+    - assets/quick_actions/claims.png
+    - assets/quick_actions/leave.png
+    - assets/quick_actions/attendance.png
+    - assets/quick_actions/payslip.png

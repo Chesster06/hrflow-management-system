@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../Models/employee.dart';
-import '../Services/hrflow_api.dart';
 import '../Shared/toast_overlay.dart';
 import '../ViewModels/app_shell_view_model.dart';
-import '../ViewModels/dashboard_view_model.dart';
 import '../ViewModels/login_view_model.dart';
 import 'DashboardPage/dashboard_page.dart';
 import 'LoginPage/login_page.dart';
@@ -18,19 +16,15 @@ class AppShellView extends StatefulWidget {
 }
 
 class _AppShellViewState extends State<AppShellView> {
-  late final HrflowApi _hrflowApi;
   late final AppShellViewModel _appShellViewModel;
   late final LoginViewModel _loginViewModel;
-  late final DashboardViewModel _dashboardViewModel;
   OverlayEntry? _toastOverlayEntry;
 
   @override
   void initState() {
     super.initState();
-    _hrflowApi = HrflowApi();
     _appShellViewModel = AppShellViewModel();
-    _loginViewModel = LoginViewModel(_hrflowApi);
-    _dashboardViewModel = DashboardViewModel(_hrflowApi);
+    _loginViewModel = LoginViewModel();
     _appShellViewModel.startSplashTimer();
   }
 
@@ -39,8 +33,6 @@ class _AppShellViewState extends State<AppShellView> {
     _removeToast();
     _appShellViewModel.dispose();
     _loginViewModel.dispose();
-    _dashboardViewModel.dispose();
-    _hrflowApi.dispose();
     super.dispose();
   }
 
@@ -113,7 +105,6 @@ class _AppShellViewState extends State<AppShellView> {
         activePage = DashboardPage(
           key: const ValueKey('dashboard-page'),
           employee: signedInEmployee,
-          viewModel: _dashboardViewModel,
           onShowToast: _showToast,
         );
       }
