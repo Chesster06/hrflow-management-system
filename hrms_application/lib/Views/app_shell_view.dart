@@ -106,6 +106,7 @@ class _AppShellViewState extends State<AppShellView> {
           key: const ValueKey('dashboard-page'),
           employee: signedInEmployee,
           onShowToast: _showToast,
+          onLogout: _appShellViewModel.signOut,
         );
       }
 

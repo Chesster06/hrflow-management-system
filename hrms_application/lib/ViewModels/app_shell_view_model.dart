@@ -26,6 +26,12 @@ class AppShellViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void signOut() {
+    if (_signedInEmployee == null) return;
+    _signedInEmployee = null;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _splashTimer?.cancel();
