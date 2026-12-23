@@ -30,7 +30,7 @@ class PersonalInformationPage extends StatelessWidget {
     return Container(
       color: background,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 42),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 150),
         children: [
           Text(
             AppPreferences.instance.text('Personal information'),

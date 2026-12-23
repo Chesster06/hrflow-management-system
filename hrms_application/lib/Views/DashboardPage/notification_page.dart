@@ -144,7 +144,7 @@ class _NotificationPageState extends State<NotificationPage> {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 10, 18, 36),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 150),
       children: [
         _buildTopBar(),
         const SizedBox(height: 14),
@@ -181,7 +181,7 @@ class _NotificationPageState extends State<NotificationPage> {
           tooltip: AppPreferences.instance.text('Back'),
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 40, height: 40),
-          icon: const Icon(Icons.chevron_left_rounded, size: 22),
+          icon: const Icon(Icons.arrow_back_rounded, size: 20),
           style: IconButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
           ),

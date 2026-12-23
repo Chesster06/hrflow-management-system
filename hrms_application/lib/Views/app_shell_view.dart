@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../Models/employee.dart';
 import '../Shared/toast_overlay.dart';
 import '../ViewModels/app_shell_view_model.dart';
-import '../ViewModels/login_view_model.dart';
 import 'DashboardPage/dashboard_page.dart';
 import 'LoginPage/login_page.dart';
 import 'SplashPage/splash_page.dart';
@@ -17,14 +16,12 @@ class AppShellView extends StatefulWidget {
 
 class _AppShellViewState extends State<AppShellView> {
   late final AppShellViewModel _appShellViewModel;
-  late final LoginViewModel _loginViewModel;
   OverlayEntry? _toastOverlayEntry;
 
   @override
   void initState() {
     super.initState();
     _appShellViewModel = AppShellViewModel();
-    _loginViewModel = LoginViewModel();
     _appShellViewModel.startSplashTimer();
   }
 
@@ -32,7 +29,6 @@ class _AppShellViewState extends State<AppShellView> {
   void dispose() {
     _removeToast();
     _appShellViewModel.dispose();
-    _loginViewModel.dispose();
     super.dispose();
   }
 
@@ -96,7 +92,6 @@ class _AppShellViewState extends State<AppShellView> {
       if (signedInEmployee == null) {
         activePage = LoginPage(
           key: const ValueKey('login-page'),
-          viewModel: _loginViewModel,
           onAuthenticated: _handleAuthentication,
           onShowToast: _showToast,
           onForgotPassword: _showForgotPasswordDialog,

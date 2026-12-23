@@ -77,6 +77,8 @@ const Map<String, String> _malayText = {
   'Leave': 'Cuti',
   'Claims': 'Tuntutan',
   'Payslip': 'Slip Gaji',
+  'Home': 'Utama',
+  'Website': 'Laman web',
   'Profile': 'Profil',
   'Notifications': 'Notifikasi',
   'Search': 'Cari',

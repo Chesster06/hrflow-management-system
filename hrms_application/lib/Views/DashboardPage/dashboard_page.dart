@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../Models/employee.dart';
 import '../../Shared/app_preferences.dart';
 import '../../Shared/app_colors.dart';
+import '../../Shared/press_scale.dart';
+import 'dashboard_navigation.dart';
 import 'notification_page.dart';
 import 'profile_home_page.dart';
 import 'settings_page.dart';
@@ -29,6 +33,8 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  static final Uri _hrFlowWebsite = Uri.parse('https://hrflow.my/');
+
   bool _isClockedIn = false;
   final List<AttendanceRecord> _attendanceRecords = [];
   final List<String> _pageHistory = [];
@@ -43,7 +49,7 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     _refreshTime();
     _initialPageLoadTimer = Timer(
-      const Duration(milliseconds: 180),
+      const Duration(milliseconds: 750),
       _finishPageLoad,
     );
   }
@@ -68,6 +74,33 @@ class _DashboardPageState extends State<DashboardPage> {
       _selectedTab = page;
       _isPageLoading = false;
     });
+  }
+
+  void _selectBottomPage(DashboardTab tab) {
+    if (tab == DashboardTab.website) {
+      _openWebsite();
+      return;
+    }
+    final page = tab.label;
+    if (page == _selectedTab) return;
+    _pageHistory.clear();
+    _showPage(page);
+  }
+
+  Future<void> _openWebsite() async {
+    try {
+      final opened = await launchUrl(
+        _hrFlowWebsite,
+        mode: kIsWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.externalApplication,
+      );
+      if (opened || !mounted) return;
+    } catch (_) {
+      if (!mounted) return;
+    }
+
+    widget.onShowToast('Unable to open the HRFlow website.');
   }
 
   void _finishPageLoad() {
@@ -127,30 +160,50 @@ class _DashboardPageState extends State<DashboardPage> {
           _selectedTab == 'Profile' || _selectedTab == 'Personal information'
           ? profileBackground
           : Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        // Keep the dashboard content clear of the status bar.
-        bottom: false,
-        child: Column(
-          children: [
-            if (_selectedTab != 'Home' && _selectedTab != 'Notifications')
-              _buildBackToDashboardButton(),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 240),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, animation) =>
-                    FadeTransition(opacity: animation, child: child),
-                child: KeyedSubtree(
-                  key: ValueKey('$_selectedTab-$_isPageLoading'),
-                  child: _isPageLoading
-                      ? _SkeletonLoadingPage(page: _selectedTab)
-                      : _buildSelectedPage(),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          SafeArea(
+            // Keep the dashboard content clear of the status bar.
+            bottom: false,
+            child: Column(
+              children: [
+                if (_selectedTab != 'Home' && _selectedTab != 'Notifications')
+                  _buildBackToDashboardButton(),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 240),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) =>
+                        FadeTransition(opacity: animation, child: child),
+                    child: KeyedSubtree(
+                      key: ValueKey('$_selectedTab-$_isPageLoading'),
+                      child: _isPageLoading
+                          ? _SkeletonLoadingPage(page: _selectedTab)
+                          : _buildSelectedPage(),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: DashboardNavigation(
+              selected: switch (_selectedTab) {
+                'Notifications' => DashboardTab.notifications,
+                'Profile' ||
+                'Personal information' ||
+                'Settings' => DashboardTab.profile,
+                _ => DashboardTab.home,
+              },
+              onSelected: _selectBottomPage,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -181,13 +234,7 @@ class _DashboardPageState extends State<DashboardPage> {
         child: IconButton(
           tooltip: AppPreferences.instance.text('Back'),
           onPressed: _goBack,
-          icon: Text(
-            AppPreferences.instance.text('Back'),
-            style: TextStyle(
-              fontSize: AppPreferences.instance.isMalay ? 11 : 13,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          icon: const Icon(Icons.arrow_back_rounded, size: 20),
           style: IconButton.styleFrom(
             backgroundColor: colors.surface,
             foregroundColor: colors.onSurface,
@@ -195,8 +242,8 @@ class _DashboardPageState extends State<DashboardPage> {
               borderRadius: BorderRadius.circular(14),
               side: BorderSide(color: colors.outlineVariant),
             ),
-            fixedSize: const Size(92, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            fixedSize: const Size(44, 44),
+            padding: EdgeInsets.zero,
           ),
         ),
       ),
@@ -205,7 +252,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _buildHomePage() => ListView(
     physics: const AlwaysScrollableScrollPhysics(),
-    padding: const EdgeInsets.fromLTRB(22, 24, 22, 48),
+    padding: const EdgeInsets.fromLTRB(22, 24, 22, 150),
     children: [
       _buildWelcomeCard(_now),
       const SizedBox(height: 16),
@@ -282,7 +329,7 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
           if (isDark) const ColoredBox(color: Color(0xCC111827)),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 100, 12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,48 +369,10 @@ class _DashboardPageState extends State<DashboardPage> {
               ],
             ),
           ),
-          Positioned(
-            top: 10,
-            right: 10,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _welcomeActionButton(
-                  tooltip: preferences.text('Notifications'),
-                  icon: Icons.notifications_none_rounded,
-                  onPressed: () => _openPage('Notifications'),
-                ),
-                const SizedBox(width: 6),
-                _welcomeActionButton(
-                  tooltip: preferences.text('Profile'),
-                  icon: Icons.person_outline_rounded,
-                  onPressed: () => _openPage('Profile'),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
   }
-
-  Widget _welcomeActionButton({
-    required String tooltip,
-    required IconData icon,
-    required VoidCallback onPressed,
-  }) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerHighest,
-    shape: const CircleBorder(),
-    child: IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: Icon(icon),
-      iconSize: 20,
-      color: brandBlue,
-      constraints: const BoxConstraints.tightFor(width: 38, height: 38),
-      padding: EdgeInsets.zero,
-    ),
-  );
 
   Widget _buildAttendanceCard() {
     final colors = Theme.of(context).colorScheme;
@@ -440,28 +449,30 @@ class _DashboardPageState extends State<DashboardPage> {
             ],
           ),
           const SizedBox(height: 18),
-          FilledButton.icon(
-            onPressed: _toggleAttendance,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 50),
-              backgroundColor: active
-                  ? const Color(0xFFC53547)
-                  : const Color(0xFF008573),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          PressScale(
+            child: FilledButton.icon(
+              onPressed: _toggleAttendance,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 50),
+                backgroundColor: active
+                    ? const Color(0xFFC53547)
+                    : const Color(0xFF008573),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              textStyle: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+              icon: Icon(
+                active ? Icons.logout_rounded : Icons.login_rounded,
+                size: 20,
               ),
-            ),
-            icon: Icon(
-              active ? Icons.logout_rounded : Icons.login_rounded,
-              size: 20,
-            ),
-            label: Text(
-              AppPreferences.instance.text(active ? 'CLOCK OUT' : 'CLOCK IN'),
+              label: Text(
+                AppPreferences.instance.text(active ? 'CLOCK OUT' : 'CLOCK IN'),
+              ),
             ),
           ),
         ],
@@ -553,7 +564,7 @@ class _SkeletonLoadingPage extends StatelessWidget {
   };
 
   Widget _homeSkeleton(bool isDark) => ListView(
-    padding: const EdgeInsets.fromLTRB(22, 24, 22, 48),
+    padding: const EdgeInsets.fromLTRB(22, 24, 22, 150),
     children: [
       const _SkeletonBlock(height: 158, radius: 17),
       const SizedBox(height: 16),
@@ -575,7 +586,7 @@ class _SkeletonLoadingPage extends StatelessWidget {
   );
 
   Widget _notificationSkeleton(bool isDark) => ListView(
-    padding: const EdgeInsets.fromLTRB(18, 10, 18, 36),
+    padding: const EdgeInsets.fromLTRB(18, 10, 18, 150),
     children: [
       const SizedBox(
         height: 46,
@@ -606,7 +617,7 @@ class _SkeletonLoadingPage extends StatelessWidget {
   );
 
   Widget _attendanceSkeleton(bool isDark) => ListView(
-    padding: const EdgeInsets.fromLTRB(22, 28, 22, 48),
+    padding: const EdgeInsets.fromLTRB(22, 28, 22, 150),
     children: [
       const _SkeletonBlock(width: 160, height: 31),
       const SizedBox(height: 8),
@@ -617,7 +628,7 @@ class _SkeletonLoadingPage extends StatelessWidget {
   );
 
   Widget _profileSkeleton() => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 38, 20, 36),
+    padding: const EdgeInsets.fromLTRB(20, 38, 20, 150),
     children: [
       const Center(child: _SkeletonBlock(width: 80, height: 80, radius: 50)),
       const SizedBox(height: 12),

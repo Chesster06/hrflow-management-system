@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../Models/employee.dart';
 import '../../Shared/app_preferences.dart';
 import '../../Shared/app_colors.dart';
+import '../../Shared/press_scale.dart';
 
 class ProfileHomePage extends StatefulWidget {
   const ProfileHomePage({
@@ -39,11 +40,10 @@ class _ProfileHomePageState extends State<ProfileHomePage> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(AppPreferences.instance.text('Cancel')),
           ),
-          FilledButton(
+          TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFC53547),
-              foregroundColor: Colors.white,
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFC53547),
             ),
             child: Text(AppPreferences.instance.text('Log out')),
           ),
@@ -64,7 +64,7 @@ class _ProfileHomePageState extends State<ProfileHomePage> {
           ? const Color(0xFF111827)
           : const Color(0xFFF6F7F9),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 38, 20, 36),
+        padding: const EdgeInsets.fromLTRB(20, 38, 20, 150),
         children: [
           Center(
             child: Column(
@@ -125,24 +125,19 @@ class _ProfileHomePageState extends State<ProfileHomePage> {
           ),
           const SizedBox(height: 18),
           Center(
-            child: SizedBox(
-              width: 152,
-              height: 48,
-              child: FilledButton.icon(
+            child: PressScale(
+              child: TextButton(
                 onPressed: _confirmLogout,
-                icon: const Icon(Icons.logout_rounded, size: 18),
-                label: Text(AppPreferences.instance.text('Log out')),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFC53547),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFC53547),
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                   textStyle: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                child: Text(AppPreferences.instance.text('Log out')),
               ),
             ),
           ),

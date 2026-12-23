@@ -182,7 +182,7 @@ class _DeviceInformationPageState extends State<DeviceInformationPage> {
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
           tooltip: preferences.text('Back'),
-          icon: Icon(Icons.chevron_left_rounded, color: colors.onSurface),
+          icon: Icon(Icons.arrow_back_rounded, color: colors.onSurface),
         ),
       ),
       body: FutureBuilder<_DeviceSummary>(

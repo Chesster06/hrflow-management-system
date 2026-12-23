@@ -15,7 +15,7 @@ class SettingsPage extends StatelessWidget {
       builder: (context, _) {
         final colors = Theme.of(context).colorScheme;
         return ListView(
-          padding: const EdgeInsets.fromLTRB(22, 28, 22, 48),
+          padding: const EdgeInsets.fromLTRB(22, 28, 22, 150),
           children: [
             Text(
               preferences.text('Settings'),
