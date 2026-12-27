@@ -76,7 +76,7 @@ backend/src/
 └── routes/               API composition across domain modules
 ```
 
-Requests flow from the React client through Express routes, into domain services, and then into repositories for SQLite access. Shared authentication and permission checks apply across modules. In Docker, NGINX forwards API and web traffic to the HRFlow application instances.
+Requests flow from the React client through Express routes, into domain services, and then into repositories for SQLite access. Shared authentication and permission checks apply across modules.
 
 ---
 
@@ -148,29 +148,30 @@ npm --prefix backend run build
 
 The API serves the built frontend from `frontend/dist` when started in production mode.
 
-### Run with Docker
+### Run with Docker Desktop
 
-Install Docker Desktop, then copy the Docker environment example and start the service. NGINX distributes requests across two HRFlow instances using round-robin and removes failed instances temporarily after passive health-check failures:
-
-```powershell
-Copy-Item docker.env.example .env
-docker compose up --build -d
-docker compose logs -f nginx hrflow1 hrflow2
-```
-
-Open [http://localhost:4000](http://localhost:4000). Both app instances share the same SQLite database and first-administrator setup code. On first startup, the code is printed in the `hrflow1` and `hrflow2` container logs.
-
-The SQLite database is stored in the `hrflow-data` named volume. Stop the stack with `docker compose down`; the database stays in the volume. `docker compose down -v` removes the volume and its database.
-
-Fresh databases are initialized from one consolidated schema baseline. Existing databases at migration version 016 keep their data and skip initialization. Databases on earlier migration versions must be upgraded with the previous migration release first.
-
-To create a database backup inside the volume, run:
+From the project root, create a consistent temporary snapshot of the local SQLite database, seed the Docker volume if it is empty, and start the services:
 
 ```powershell
-docker compose exec hrflow1 node backend/dist/database/Backup.js
+node backend/scripts/StartDocker.mjs
+docker compose ps
 ```
 
-The Docker setup uses a single-host Docker volume. It can balance requests between these two containers on that host, but it is not a multi-host high-availability database setup. SQLite should stay on a local Docker volume; do not put this shared database on NFS or another network filesystem. For public production access, terminate HTTPS at a trusted HTTPS reverse proxy, set `CORS_ORIGINS` to its public origin, and configure `HRFLOW_BIND_ADDRESS` only for the intended network.
+Open [http://localhost:4000](http://localhost:4000). The launcher runs `database-init` as a temporary one-off container with auto-remove, so it does not remain in Docker Desktop's container list. On first startup, it copies the verified snapshot into `hrflow-data`; if the volume already contains `/data/hr-management.sqlite`, it is left unchanged. The temporary snapshot is removed after startup. The Docker database becomes an independent copy; later local database changes are not synchronized. The launcher adds Docker Desktop's CLI folder to its child process `PATH` so its credential helper can be found.
+
+The first administrator setup code is printed by the backend containers; keep it private. Follow service logs with `docker compose logs -f hrflow1 hrflow2 nginx`.
+
+To intentionally replace an existing Docker database with the current local SQLite data, run:
+
+```powershell
+node backend/scripts/StartDocker.mjs --replace
+```
+
+This stops the services and replaces the Docker database without backing up the previous Docker copy. Use it only when that replacement is intended.
+
+Stop the services with `docker compose down`; the Docker database stays in the named volume. Do not use `docker compose down -v` unless you intentionally want to delete the Docker database.
+
+
 
 ---
 

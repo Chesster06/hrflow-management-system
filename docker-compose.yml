@@ -28,6 +28,21 @@ x-hrflow-instance: &hrflow-instance
     retries: 3
 
 services:
+  database-init:
+    profiles: ["seed"]
+    image: hrflow:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "backend/scripts/SeedDatabase.mjs", "--snapshot"]
+    environment:
+      SEED_SOURCE_DATABASE: ${HRFLOW_SEED_SOURCE:-/source/.hrflow-docker-seed.sqlite}
+      SEED_REPLACE: ${HRFLOW_SEED_REPLACE:-false}
+    volumes:
+      - ./backend/data:/source:ro
+      - hrflow-data:/data
+    restart: "no"
+
   hrflow1:
     <<: *hrflow-instance
     networks:

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../Models/employee.dart';
@@ -486,9 +486,7 @@ class _DashboardPageState extends State<DashboardPage> {
   ) => InkWell(
     onTap: actionLabel == 'Attendance'
         ? () => _openPage('Attendance')
-        : () => widget.onShowToast(
-            '$actionLabel is available in the HRFlow web workspace.',
-          ),
+        : () => widget.onShowToast('Coming Soon'),
     borderRadius: BorderRadius.circular(14),
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),

@@ -31,6 +31,7 @@ RUN mkdir -p /data /run/tls \
 
 COPY --from=build --chown=node:node /app/backend/node_modules ./backend/node_modules
 COPY --from=build --chown=node:node /app/backend/dist ./backend/dist
+COPY --chown=node:node backend/scripts/SeedDatabase.mjs ./backend/scripts/SeedDatabase.mjs
 COPY --from=build --chown=node:node /app/frontend/dist ./frontend/dist
 
 USER node

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../Shared/app_preferences.dart';
 
@@ -23,6 +23,7 @@ class AttendancePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final preferences = AppPreferences.instance;
     final colors = Theme.of(context).colorScheme;
+    const tableHeight = 310.0;
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 28, 22, 150),
       children: [
@@ -44,65 +45,73 @@ class AttendancePage extends StatelessWidget {
           width: double.infinity,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: colors.surface,
+            color: Colors.black,
             borderRadius: BorderRadius.circular(15),
             border: Border.all(color: colors.outlineVariant),
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final tableWidth = constraints.maxWidth < 320
-                  ? 320.0
-                  : constraints.maxWidth;
+          child: SizedBox(
+            height: tableHeight,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final tableWidth = constraints.maxWidth < 320
+                    ? 320.0
+                    : constraints.maxWidth;
 
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: tableWidth,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _AttendanceTableRow(
-                        values: const [
-                          'DAY',
-                          'DATE',
-                          'TIME',
-                          'STATUS',
-                          'EVENT',
-                        ],
-                        isHeader: true,
-                      ),
-                      if (records.isEmpty)
-                        SizedBox(
-                          height: 52,
-                          child: Center(
-                            child: Text(
-                              preferences.text('No records yet'),
-                              style: TextStyle(
-                                color: colors.onSurfaceVariant,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        )
-                      else
-                        ...records.map(
-                          (record) => _AttendanceTableRow(
-                            values: [
-                              _dayName(record.timestamp.weekday),
-                              MaterialLocalizations.of(context)
-                                  .formatShortDate(record.timestamp),
-                              TimeOfDay.fromDateTime(record.timestamp)
-                                  .format(context),
-                              record.status,
-                              record.event,
-                            ],
-                          ),
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: tableWidth,
+                    height: tableHeight,
+                    child: Column(
+                      children: [
+                        _AttendanceTableRow(
+                          values: const [
+                            'DAY',
+                            'DATE',
+                            'TIME',
+                            'STATUS',
+                            'EVENT',
+                          ],
+                          isHeader: true,
                         ),
-                    ],
+                        Expanded(
+                          child: records.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    preferences.text('No records yet'),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                )
+                              : ListView.builder(
+                                  primary: false,
+                                  padding: EdgeInsets.zero,
+                                  itemCount: records.length,
+                                  itemBuilder: (context, index) {
+                                    final record = records[index];
+                                    return _AttendanceTableRow(
+                                      values: [
+                                        _dayName(record.timestamp.weekday),
+                                        MaterialLocalizations.of(context)
+                                            .formatShortDate(record.timestamp),
+                                        TimeOfDay.fromDateTime(
+                                          record.timestamp,
+                                        ).format(context),
+                                        record.status,
+                                        record.event,
+                                      ],
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -127,25 +136,19 @@ class _AttendanceTableRow extends StatelessWidget {
   static const _columnFlex = [8, 11, 11, 12, 12];
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: isHeader ? 42 : 48,
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-    decoration: isHeader
-        ? BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-            ),
-          )
-        : null,
+  Widget build(BuildContext context) => SizedBox(
+    height: isHeader ? 42 : 44,
     child: Row(
       children: [
         for (var index = 0; index < values.length; index++)
           Expanded(
             flex: _columnFlex[index],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Container(
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.white24),
+              ),
               child: Text(
                 AppPreferences.instance.text(values[index]),
                 maxLines: 1,
@@ -153,12 +156,12 @@ class _AttendanceTableRow extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: isHeader
-                      ? Theme.of(context).colorScheme.onSurfaceVariant
+                      ? Colors.white
                       : index == values.length - 1
                       ? values[index] == 'CLOCK IN'
                             ? const Color(0xFF008573)
                             : const Color(0xFFC53547)
-                      : Theme.of(context).colorScheme.onSurface,
+                      : Colors.white,
                   fontSize: isHeader ? 9 : 10,
                   fontWeight: isHeader || index == values.length - 1
                       ? FontWeight.w600
